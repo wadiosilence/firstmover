@@ -1,20 +1,360 @@
-import { type User, type InsertUser } from "@shared/schema";
+import type { 
+  User, InsertUser, 
+  Market, InsertMarket,
+  Bet, InsertBet,
+  TrackedUser, InsertTrackedUser,
+  Position, InsertPosition,
+  DashboardStats,
+  Platform,
+  FilterOptions
+} from "@shared/schema";
 import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  
+  getMarkets(filters?: { platform?: Platform | "all"; category?: string; sortBy?: string; limit?: number }): Promise<Market[]>;
+  getMarket(id: string): Promise<Market | undefined>;
+  upsertMarket(market: InsertMarket & { id: string }): Promise<Market>;
+  
+  getBets(filters?: FilterOptions & { limit?: number }): Promise<Bet[]>;
+  getBet(id: string): Promise<Bet | undefined>;
+  createBet(bet: InsertBet & { id: string }): Promise<Bet>;
+  
+  getTrackedUsers(filters?: { platform?: Platform | "all" }): Promise<TrackedUser[]>;
+  getTrackedUser(id: string): Promise<TrackedUser | undefined>;
+  upsertTrackedUser(user: InsertTrackedUser & { id: string }): Promise<TrackedUser>;
+  followUser(userId: string): Promise<TrackedUser | undefined>;
+  unfollowUser(userId: string): Promise<TrackedUser | undefined>;
+  
+  getStats(): Promise<DashboardStats>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
+  private markets: Map<string, Market>;
+  private bets: Map<string, Bet>;
+  private trackedUsers: Map<string, TrackedUser>;
+  private positions: Map<string, Position>;
 
   constructor() {
     this.users = new Map();
+    this.markets = new Map();
+    this.bets = new Map();
+    this.trackedUsers = new Map();
+    this.positions = new Map();
+    
+    this.seedData();
+  }
+
+  private seedData() {
+    const now = new Date();
+    
+    const sampleMarkets: (InsertMarket & { id: string })[] = [
+      {
+        id: "pm-1",
+        platform: "polymarket",
+        title: "Will Bitcoin reach $150K by end of Q1 2026?",
+        description: "This market resolves to YES if Bitcoin trades at or above $150,000 on any major exchange.",
+        category: "Crypto",
+        yesPrice: 0.42,
+        noPrice: 0.58,
+        volume: 2450000,
+        liquidity: 850000,
+        status: "open",
+        endDate: "2026-03-31",
+      },
+      {
+        id: "pm-2",
+        platform: "polymarket",
+        title: "Will the Fed cut rates in January 2026?",
+        description: "This market resolves based on the Federal Reserve's decision at their January meeting.",
+        category: "Economics",
+        yesPrice: 0.28,
+        noPrice: 0.72,
+        volume: 1890000,
+        liquidity: 620000,
+        status: "open",
+        endDate: "2026-01-31",
+      },
+      {
+        id: "pm-3",
+        platform: "polymarket",
+        title: "Will OpenAI release GPT-5 by March 2026?",
+        description: "Market resolves to YES if OpenAI publicly releases GPT-5 or equivalent model.",
+        category: "Tech",
+        yesPrice: 0.65,
+        noPrice: 0.35,
+        volume: 3200000,
+        liquidity: 1100000,
+        status: "open",
+        endDate: "2026-03-31",
+      },
+      {
+        id: "ks-1",
+        platform: "kalshi",
+        title: "Will inflation exceed 3% in January 2026?",
+        category: "Economics",
+        yesPrice: 0.35,
+        noPrice: 0.65,
+        volume: 980000,
+        liquidity: 340000,
+        status: "open",
+        endDate: "2026-02-15",
+      },
+      {
+        id: "ks-2",
+        platform: "kalshi",
+        title: "Will the S&P 500 close above 6000 this week?",
+        category: "Finance",
+        yesPrice: 0.72,
+        noPrice: 0.28,
+        volume: 1560000,
+        liquidity: 520000,
+        status: "open",
+        endDate: "2026-01-10",
+      },
+      {
+        id: "pm-4",
+        platform: "polymarket",
+        title: "Will there be a major AI regulation bill passed in 2026?",
+        category: "Politics",
+        yesPrice: 0.38,
+        noPrice: 0.62,
+        volume: 890000,
+        liquidity: 290000,
+        status: "open",
+        endDate: "2026-12-31",
+      },
+      {
+        id: "ks-3",
+        platform: "kalshi",
+        title: "Will the Chiefs win Super Bowl LX?",
+        category: "Sports",
+        yesPrice: 0.22,
+        noPrice: 0.78,
+        volume: 4500000,
+        liquidity: 1800000,
+        status: "open",
+        endDate: "2026-02-09",
+      },
+      {
+        id: "pm-5",
+        platform: "polymarket",
+        title: "Will Apple release AR glasses in 2026?",
+        category: "Tech",
+        yesPrice: 0.45,
+        noPrice: 0.55,
+        volume: 1200000,
+        liquidity: 420000,
+        status: "open",
+        endDate: "2026-12-31",
+      },
+    ];
+
+    for (const market of sampleMarkets) {
+      this.markets.set(market.id, market as Market);
+    }
+
+    const sampleUsers: (InsertTrackedUser & { id: string })[] = [
+      {
+        id: "user-1",
+        platform: "polymarket",
+        address: "0x7a3b5E8c2F1d4A6b9C0e3D5f8A2b1c4D7e6F9a0B",
+        username: "CryptoWhale23",
+        accountCreatedAt: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 5,
+        totalBets: 12,
+        totalVolume: 45000,
+        winRate: 0.67,
+        isFollowed: true,
+      },
+      {
+        id: "user-2",
+        platform: "polymarket",
+        address: "0x1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+        username: "NewTrader2026",
+        accountCreatedAt: new Date(now.getTime() - 12 * 24 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 12,
+        totalBets: 8,
+        totalVolume: 22500,
+        winRate: 0.75,
+        isFollowed: false,
+      },
+      {
+        id: "user-3",
+        platform: "kalshi",
+        address: "ks_user_abc123",
+        username: "EconPredictor",
+        accountCreatedAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 3,
+        totalBets: 25,
+        totalVolume: 78000,
+        winRate: 0.52,
+        isFollowed: true,
+      },
+      {
+        id: "user-4",
+        platform: "polymarket",
+        address: "0x9f8e7d6c5b4a3c2d1e0f9a8b7c6d5e4f3a2b1c0d",
+        username: null,
+        accountCreatedAt: new Date(now.getTime() - 21 * 24 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 21,
+        totalBets: 4,
+        totalVolume: 15000,
+        winRate: 0.5,
+        isFollowed: false,
+      },
+      {
+        id: "user-5",
+        platform: "kalshi",
+        address: "ks_user_xyz789",
+        username: "SportsGuru",
+        accountCreatedAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 7,
+        totalBets: 18,
+        totalVolume: 52000,
+        winRate: 0.61,
+        isFollowed: true,
+      },
+      {
+        id: "user-6",
+        platform: "polymarket",
+        address: "0x2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b",
+        username: "TechBets",
+        accountCreatedAt: new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 15,
+        totalBets: 9,
+        totalVolume: 31000,
+        winRate: 0.78,
+        isFollowed: false,
+      },
+    ];
+
+    for (const user of sampleUsers) {
+      this.trackedUsers.set(user.id, user as TrackedUser);
+    }
+
+    const sampleBets: (InsertBet & { id: string })[] = [
+      {
+        id: "bet-1",
+        platform: "polymarket",
+        userId: "user-1",
+        userAddress: "0x7a3b5E8c2F1d4A6b9C0e3D5f8A2b1c4D7e6F9a0B",
+        username: "CryptoWhale23",
+        marketId: "pm-1",
+        marketTitle: "Will Bitcoin reach $150K by end of Q1 2026?",
+        side: "YES",
+        price: 0.42,
+        amount: 5000,
+        timestamp: new Date(now.getTime() - 15 * 60 * 1000).toISOString(),
+        accountAgeDays: 5,
+      },
+      {
+        id: "bet-2",
+        platform: "polymarket",
+        userId: "user-2",
+        userAddress: "0x1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+        username: "NewTrader2026",
+        marketId: "pm-3",
+        marketTitle: "Will OpenAI release GPT-5 by March 2026?",
+        side: "YES",
+        price: 0.65,
+        amount: 2500,
+        timestamp: new Date(now.getTime() - 45 * 60 * 1000).toISOString(),
+        accountAgeDays: 12,
+      },
+      {
+        id: "bet-3",
+        platform: "kalshi",
+        userId: "user-3",
+        userAddress: "ks_user_abc123",
+        username: "EconPredictor",
+        marketId: "ks-1",
+        marketTitle: "Will inflation exceed 3% in January 2026?",
+        side: "NO",
+        price: 0.65,
+        amount: 8000,
+        timestamp: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 3,
+      },
+      {
+        id: "bet-4",
+        platform: "polymarket",
+        userId: "user-1",
+        userAddress: "0x7a3b5E8c2F1d4A6b9C0e3D5f8A2b1c4D7e6F9a0B",
+        username: "CryptoWhale23",
+        marketId: "pm-2",
+        marketTitle: "Will the Fed cut rates in January 2026?",
+        side: "NO",
+        price: 0.72,
+        amount: 3500,
+        timestamp: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 5,
+      },
+      {
+        id: "bet-5",
+        platform: "kalshi",
+        userId: "user-5",
+        userAddress: "ks_user_xyz789",
+        username: "SportsGuru",
+        marketId: "ks-3",
+        marketTitle: "Will the Chiefs win Super Bowl LX?",
+        side: "YES",
+        price: 0.22,
+        amount: 12000,
+        timestamp: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 7,
+      },
+      {
+        id: "bet-6",
+        platform: "polymarket",
+        userId: "user-6",
+        userAddress: "0x2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b",
+        username: "TechBets",
+        marketId: "pm-5",
+        marketTitle: "Will Apple release AR glasses in 2026?",
+        side: "YES",
+        price: 0.45,
+        amount: 4200,
+        timestamp: new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 15,
+      },
+      {
+        id: "bet-7",
+        platform: "polymarket",
+        userId: "user-4",
+        userAddress: "0x9f8e7d6c5b4a3c2d1e0f9a8b7c6d5e4f3a2b1c0d",
+        username: null,
+        marketId: "pm-4",
+        marketTitle: "Will there be a major AI regulation bill passed in 2026?",
+        side: "NO",
+        price: 0.62,
+        amount: 1800,
+        timestamp: new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 21,
+      },
+      {
+        id: "bet-8",
+        platform: "kalshi",
+        userId: "user-3",
+        userAddress: "ks_user_abc123",
+        username: "EconPredictor",
+        marketId: "ks-2",
+        marketTitle: "Will the S&P 500 close above 6000 this week?",
+        side: "YES",
+        price: 0.72,
+        amount: 6500,
+        timestamp: new Date(now.getTime() - 18 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 3,
+      },
+    ];
+
+    for (const bet of sampleBets) {
+      this.bets.set(bet.id, bet as Bet);
+    }
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -32,6 +372,157 @@ export class MemStorage implements IStorage {
     const user: User = { ...insertUser, id };
     this.users.set(id, user);
     return user;
+  }
+
+  async getMarkets(filters?: { platform?: Platform | "all"; category?: string; sortBy?: string; limit?: number }): Promise<Market[]> {
+    let markets = Array.from(this.markets.values());
+    
+    if (filters?.platform && filters.platform !== "all") {
+      markets = markets.filter(m => m.platform === filters.platform);
+    }
+    
+    if (filters?.category && filters.category !== "All") {
+      markets = markets.filter(m => m.category?.toLowerCase() === filters.category?.toLowerCase());
+    }
+    
+    if (filters?.sortBy === "volume") {
+      markets.sort((a, b) => (b.volume || 0) - (a.volume || 0));
+    } else if (filters?.sortBy === "price") {
+      markets.sort((a, b) => b.yesPrice - a.yesPrice);
+    }
+    
+    if (filters?.limit) {
+      markets = markets.slice(0, filters.limit);
+    }
+    
+    return markets;
+  }
+
+  async getMarket(id: string): Promise<Market | undefined> {
+    return this.markets.get(id);
+  }
+
+  async upsertMarket(market: InsertMarket & { id: string }): Promise<Market> {
+    this.markets.set(market.id, market as Market);
+    return market as Market;
+  }
+
+  async getBets(filters?: FilterOptions & { limit?: number }): Promise<Bet[]> {
+    let bets = Array.from(this.bets.values());
+    
+    if (filters?.platform && filters.platform !== "all") {
+      bets = bets.filter(b => b.platform === filters.platform);
+    }
+    
+    if (filters?.accountAgeMin !== undefined) {
+      bets = bets.filter(b => (b.accountAgeDays || 0) >= filters.accountAgeMin);
+    }
+    
+    if (filters?.accountAgeMax !== undefined) {
+      bets = bets.filter(b => (b.accountAgeDays || 0) <= filters.accountAgeMax);
+    }
+    
+    if (filters?.minBetSize !== undefined && filters.minBetSize > 0) {
+      bets = bets.filter(b => b.amount >= filters.minBetSize);
+    }
+    
+    if (filters?.sortBy === "timestamp") {
+      bets.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    } else if (filters?.sortBy === "amount") {
+      bets.sort((a, b) => b.amount - a.amount);
+    } else if (filters?.sortBy === "accountAge") {
+      bets.sort((a, b) => (a.accountAgeDays || 0) - (b.accountAgeDays || 0));
+    } else {
+      bets.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    }
+    
+    if (filters?.sortOrder === "asc") {
+      bets.reverse();
+    }
+    
+    if (filters?.limit) {
+      bets = bets.slice(0, filters.limit);
+    }
+    
+    return bets;
+  }
+
+  async getBet(id: string): Promise<Bet | undefined> {
+    return this.bets.get(id);
+  }
+
+  async createBet(bet: InsertBet & { id: string }): Promise<Bet> {
+    this.bets.set(bet.id, bet as Bet);
+    return bet as Bet;
+  }
+
+  async getTrackedUsers(filters?: { platform?: Platform | "all" }): Promise<TrackedUser[]> {
+    let users = Array.from(this.trackedUsers.values());
+    
+    if (filters?.platform && filters.platform !== "all") {
+      users = users.filter(u => u.platform === filters.platform);
+    }
+    
+    users.sort((a, b) => (a.accountAgeDays || 0) - (b.accountAgeDays || 0));
+    
+    return users;
+  }
+
+  async getTrackedUser(id: string): Promise<TrackedUser | undefined> {
+    return this.trackedUsers.get(id);
+  }
+
+  async upsertTrackedUser(user: InsertTrackedUser & { id: string }): Promise<TrackedUser> {
+    this.trackedUsers.set(user.id, user as TrackedUser);
+    return user as TrackedUser;
+  }
+
+  async followUser(userId: string): Promise<TrackedUser | undefined> {
+    const user = this.trackedUsers.get(userId);
+    if (user) {
+      user.isFollowed = true;
+      this.trackedUsers.set(userId, user);
+      return user;
+    }
+    return undefined;
+  }
+
+  async unfollowUser(userId: string): Promise<TrackedUser | undefined> {
+    const user = this.trackedUsers.get(userId);
+    if (user) {
+      user.isFollowed = false;
+      this.trackedUsers.set(userId, user);
+      return user;
+    }
+    return undefined;
+  }
+
+  async getStats(): Promise<DashboardStats> {
+    const users = Array.from(this.trackedUsers.values());
+    const bets = Array.from(this.bets.values());
+    
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    const betsToday = bets.filter(b => new Date(b.timestamp) >= todayStart);
+    const volumeToday = betsToday.reduce((sum, b) => sum + b.amount, 0);
+    const avgAge = users.length > 0
+      ? users.reduce((sum, u) => sum + (u.accountAgeDays || 0), 0) / users.length
+      : 0;
+    const topBet = bets.length > 0
+      ? Math.max(...bets.map(b => b.amount))
+      : 0;
+    
+    const platforms = new Set(users.map(u => u.platform));
+    
+    return {
+      totalTrackedUsers: users.length,
+      totalBetsToday: betsToday.length,
+      totalVolumeToday: volumeToday,
+      avgAccountAge: Math.round(avgAge),
+      topBetAmount: topBet,
+      activePlatforms: Array.from(platforms) as Platform[],
+    };
   }
 }
 

@@ -1,8 +1,109 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, real, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { sql } from "drizzle-orm";
 
+// Platform type
+export type Platform = "polymarket" | "kalshi";
+
+// Market schema
+export const markets = pgTable("markets", {
+  id: varchar("id").primaryKey(),
+  platform: text("platform").notNull().$type<Platform>(),
+  title: text("title").notNull(),
+  description: text("description"),
+  category: text("category"),
+  yesPrice: real("yes_price").notNull(),
+  noPrice: real("no_price"),
+  volume: real("volume").default(0),
+  liquidity: real("liquidity").default(0),
+  status: text("status").default("open"),
+  endDate: text("end_date"),
+  imageUrl: text("image_url"),
+  slug: text("slug"),
+});
+
+export const insertMarketSchema = createInsertSchema(markets).omit({ id: true });
+export type InsertMarket = z.infer<typeof insertMarketSchema>;
+export type Market = typeof markets.$inferSelect;
+
+// Tracked user schema (users we're monitoring)
+export const trackedUsers = pgTable("tracked_users", {
+  id: varchar("id").primaryKey(),
+  platform: text("platform").notNull().$type<Platform>(),
+  address: text("address").notNull(),
+  username: text("username"),
+  accountCreatedAt: text("account_created_at"),
+  accountAgeDays: integer("account_age_days"),
+  totalBets: integer("total_bets").default(0),
+  totalVolume: real("total_volume").default(0),
+  winRate: real("win_rate"),
+  isFollowed: boolean("is_followed").default(false),
+});
+
+export const insertTrackedUserSchema = createInsertSchema(trackedUsers).omit({ id: true });
+export type InsertTrackedUser = z.infer<typeof insertTrackedUserSchema>;
+export type TrackedUser = typeof trackedUsers.$inferSelect;
+
+// Bet/Trade schema
+export const bets = pgTable("bets", {
+  id: varchar("id").primaryKey(),
+  platform: text("platform").notNull().$type<Platform>(),
+  userId: text("user_id").notNull(),
+  userAddress: text("user_address"),
+  username: text("username"),
+  marketId: text("market_id").notNull(),
+  marketTitle: text("market_title").notNull(),
+  side: text("side").notNull(), // "YES" or "NO"
+  price: real("price").notNull(),
+  amount: real("amount").notNull(),
+  timestamp: text("timestamp").notNull(),
+  accountAgeDays: integer("account_age_days"),
+});
+
+export const insertBetSchema = createInsertSchema(bets).omit({ id: true });
+export type InsertBet = z.infer<typeof insertBetSchema>;
+export type Bet = typeof bets.$inferSelect;
+
+// Position schema
+export const positions = pgTable("positions", {
+  id: varchar("id").primaryKey(),
+  platform: text("platform").notNull().$type<Platform>(),
+  userId: text("user_id").notNull(),
+  marketId: text("market_id").notNull(),
+  marketTitle: text("market_title").notNull(),
+  side: text("side").notNull(),
+  size: real("size").notNull(),
+  avgPrice: real("avg_price"),
+  currentPrice: real("current_price"),
+  pnl: real("pnl"),
+});
+
+export const insertPositionSchema = createInsertSchema(positions).omit({ id: true });
+export type InsertPosition = z.infer<typeof insertPositionSchema>;
+export type Position = typeof positions.$inferSelect;
+
+// Dashboard stats type (not persisted)
+export interface DashboardStats {
+  totalTrackedUsers: number;
+  totalBetsToday: number;
+  totalVolumeToday: number;
+  avgAccountAge: number;
+  topBetAmount: number;
+  activePlatforms: Platform[];
+}
+
+// Filter options type
+export interface FilterOptions {
+  platform: Platform | "all";
+  accountAgeMin: number;
+  accountAgeMax: number;
+  minBetSize: number;
+  sortBy: "timestamp" | "amount" | "accountAge";
+  sortOrder: "asc" | "desc";
+}
+
+// Keep the user schema for app users (if needed later)
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),

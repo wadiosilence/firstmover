@@ -1,0 +1,119 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { TrendingUp, TrendingDown, BarChart3 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { Market } from "@shared/schema";
+
+interface MarketCardProps {
+  market: Market;
+  onClick?: () => void;
+  className?: string;
+}
+
+export function MarketCard({ market, onClick, className }: MarketCardProps) {
+  const yesPercent = market.yesPrice * 100;
+  const isHighProbability = yesPercent > 70;
+  const isLowProbability = yesPercent < 30;
+
+  return (
+    <Card
+      className={cn("overflow-visible hover-elevate cursor-pointer", className)}
+      onClick={onClick}
+      data-testid={`card-market-${market.id}`}
+    >
+      <CardContent className="p-4">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              {market.category && (
+                <Badge variant="secondary" className="text-xs">
+                  {market.category}
+                </Badge>
+              )}
+              <Badge
+                variant="outline"
+                className={cn(
+                  "text-xs",
+                  market.platform === "polymarket"
+                    ? "border-chart-3 text-chart-3"
+                    : "border-chart-4 text-chart-4"
+                )}
+              >
+                {market.platform === "polymarket" ? "PM" : "KS"}
+              </Badge>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <BarChart3 className="w-3 h-3 text-muted-foreground" />
+              <span className="font-mono text-xs text-muted-foreground">
+                ${formatVolume(market.volume || 0)}
+              </span>
+            </div>
+          </div>
+
+          <h3 className="font-medium text-sm leading-snug line-clamp-2">
+            {market.title}
+          </h3>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                {isHighProbability ? (
+                  <TrendingUp className="w-4 h-4 text-chart-2" />
+                ) : isLowProbability ? (
+                  <TrendingDown className="w-4 h-4 text-destructive" />
+                ) : (
+                  <TrendingUp className="w-4 h-4 text-muted-foreground" />
+                )}
+                <span className="text-xs text-muted-foreground">YES</span>
+              </div>
+              <span
+                className={cn(
+                  "font-mono font-bold text-lg",
+                  isHighProbability
+                    ? "text-chart-2"
+                    : isLowProbability
+                    ? "text-destructive"
+                    : "text-foreground"
+                )}
+              >
+                {yesPercent.toFixed(0)}¢
+              </span>
+            </div>
+
+            <Progress
+              value={yesPercent}
+              className="h-2"
+            />
+
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>NO: {(100 - yesPercent).toFixed(0)}¢</span>
+              {market.endDate && (
+                <span>Ends: {formatDate(market.endDate)}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function formatVolume(volume: number): string {
+  if (volume >= 1000000) {
+    return (volume / 1000000).toFixed(1) + "M";
+  }
+  if (volume >= 1000) {
+    return (volume / 1000).toFixed(1) + "K";
+  }
+  return volume.toFixed(0);
+}
+
+function formatDate(dateStr: string): string {
+  const date = new Date(dateStr);
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}

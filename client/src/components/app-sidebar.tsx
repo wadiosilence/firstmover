@@ -1,0 +1,147 @@
+import { useLocation, Link } from "wouter";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+  SidebarFooter,
+} from "@/components/ui/sidebar";
+import {
+  LayoutDashboard,
+  Activity,
+  TrendingUp,
+  Users,
+  Settings,
+  Bell,
+  Zap,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
+const mainNavItems = [
+  {
+    title: "Dashboard",
+    url: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Bet Feed",
+    url: "/bets",
+    icon: Activity,
+  },
+  {
+    title: "Markets",
+    url: "/markets",
+    icon: TrendingUp,
+  },
+  {
+    title: "New Users",
+    url: "/users",
+    icon: Users,
+  },
+];
+
+const secondaryNavItems = [
+  {
+    title: "Alerts",
+    url: "/alerts",
+    icon: Bell,
+  },
+  {
+    title: "Settings",
+    url: "/settings",
+    icon: Settings,
+  },
+];
+
+export function AppSidebar() {
+  const [location] = useLocation();
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="p-4">
+        <Link href="/" className="flex items-center gap-2">
+          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary">
+            <Zap className="w-4 h-4 text-primary-foreground" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-lg font-semibold tracking-tight">MarketPulse</span>
+            <span className="text-xs text-muted-foreground">Prediction Tracker</span>
+          </div>
+        </Link>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-xs uppercase tracking-wide text-muted-foreground">
+            Navigation
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {mainNavItems.map((item) => {
+                const isActive = location === item.url;
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      className="gap-3"
+                    >
+                      <Link href={item.url} data-testid={`link-nav-${item.title.toLowerCase().replace(" ", "-")}`}>
+                        <item.icon className="w-4 h-4" />
+                        <span>{item.title}</span>
+                        {item.title === "Bet Feed" && (
+                          <Badge variant="secondary" className="ml-auto text-xs">
+                            Live
+                          </Badge>
+                        )}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-xs uppercase tracking-wide text-muted-foreground">
+            Settings
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {secondaryNavItems.map((item) => {
+                const isActive = location === item.url;
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      className="gap-3"
+                    >
+                      <Link href={item.url} data-testid={`link-nav-${item.title.toLowerCase()}`}>
+                        <item.icon className="w-4 h-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="p-4">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="w-2 h-2 rounded-full bg-chart-2 animate-pulse" />
+          <span>Live data streaming</span>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
