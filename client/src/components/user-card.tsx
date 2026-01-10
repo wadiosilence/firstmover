@@ -35,12 +35,11 @@ export function UserCard({ user, onFollow, className }: UserCardProps) {
                   {accountAgeLabel}
                 </Badge>
                 <Badge
-                  variant="outline"
                   className={cn(
-                    "text-xs",
+                    "text-xs text-white",
                     user.platform === "polymarket"
-                      ? "border-chart-3 text-chart-3"
-                      : "border-chart-4 text-chart-4"
+                      ? "bg-violet-600 hover:bg-violet-700"
+                      : "bg-blue-600 hover:bg-blue-700"
                   )}
                 >
                   {user.platform === "polymarket" ? "Polymarket" : "Kalshi"}

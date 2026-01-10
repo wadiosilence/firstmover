@@ -54,6 +54,7 @@ export const bets = pgTable("bets", {
   username: text("username"),
   marketId: text("market_id").notNull(),
   marketTitle: text("market_title").notNull(),
+  marketSlug: text("market_slug"),
   side: text("side").notNull(), // "YES" or "NO"
   price: real("price").notNull(),
   amount: real("amount").notNull(),

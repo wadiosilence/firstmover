@@ -65,6 +65,7 @@ export class MemStorage implements IStorage {
         liquidity: 850000,
         status: "open",
         endDate: "2026-03-31",
+        slug: "bitcoin-150k-q1-2026",
       },
       {
         id: "pm-2",
@@ -78,6 +79,7 @@ export class MemStorage implements IStorage {
         liquidity: 620000,
         status: "open",
         endDate: "2026-01-31",
+        slug: "fed-rate-cut-january-2026",
       },
       {
         id: "pm-3",
@@ -91,6 +93,7 @@ export class MemStorage implements IStorage {
         liquidity: 1100000,
         status: "open",
         endDate: "2026-03-31",
+        slug: "openai-gpt5-march-2026",
       },
       {
         id: "ks-1",
@@ -127,6 +130,7 @@ export class MemStorage implements IStorage {
         liquidity: 290000,
         status: "open",
         endDate: "2026-12-31",
+        slug: "ai-regulation-bill-2026",
       },
       {
         id: "ks-3",
@@ -151,6 +155,7 @@ export class MemStorage implements IStorage {
         liquidity: 420000,
         status: "open",
         endDate: "2026-12-31",
+        slug: "apple-ar-glasses-2026",
       },
     ];
 
@@ -246,6 +251,7 @@ export class MemStorage implements IStorage {
         username: "CryptoWhale23",
         marketId: "pm-1",
         marketTitle: "Will Bitcoin reach $150K by end of Q1 2026?",
+        marketSlug: "bitcoin-150k-q1-2026",
         side: "YES",
         price: 0.42,
         amount: 5000,
@@ -260,6 +266,7 @@ export class MemStorage implements IStorage {
         username: "NewTrader2026",
         marketId: "pm-3",
         marketTitle: "Will OpenAI release GPT-5 by March 2026?",
+        marketSlug: "openai-gpt5-march-2026",
         side: "YES",
         price: 0.65,
         amount: 2500,
@@ -288,6 +295,7 @@ export class MemStorage implements IStorage {
         username: "CryptoWhale23",
         marketId: "pm-2",
         marketTitle: "Will the Fed cut rates in January 2026?",
+        marketSlug: "fed-rate-cut-january-2026",
         side: "NO",
         price: 0.72,
         amount: 3500,
@@ -316,6 +324,7 @@ export class MemStorage implements IStorage {
         username: "TechBets",
         marketId: "pm-5",
         marketTitle: "Will Apple release AR glasses in 2026?",
+        marketSlug: "apple-ar-glasses-2026",
         side: "YES",
         price: 0.45,
         amount: 4200,
@@ -330,6 +339,7 @@ export class MemStorage implements IStorage {
         username: null,
         marketId: "pm-4",
         marketTitle: "Will there be a major AI regulation bill passed in 2026?",
+        marketSlug: "ai-regulation-bill-2026",
         side: "NO",
         price: 0.62,
         amount: 1800,

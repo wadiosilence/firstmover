@@ -1,9 +1,16 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ArrowUpRight, ArrowDownRight, Clock } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Clock, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Bet } from "@shared/schema";
+
+function getPlatformUrl(platform: string, marketId: string, marketSlug?: string | null): string {
+  if (platform === "polymarket") {
+    return `https://polymarket.com/event/${marketSlug || marketId}`;
+  }
+  return `https://kalshi.com/markets/${marketId}`;
+}
 
 interface BetCardProps {
   bet: Bet;
@@ -33,15 +40,14 @@ export function BetCard({ bet, className }: BetCardProps) {
                 {accountAgeLabel}
               </Badge>
               <Badge
-                variant="outline"
                 className={cn(
-                  "text-xs",
+                  "text-xs text-white",
                   bet.platform === "polymarket"
-                    ? "border-chart-3 text-chart-3"
-                    : "border-chart-4 text-chart-4"
+                    ? "bg-violet-600 hover:bg-violet-700"
+                    : "bg-blue-600 hover:bg-blue-700"
                 )}
               >
-                {bet.platform === "polymarket" ? "PM" : "KS"}
+                {bet.platform === "polymarket" ? "Polymarket" : "Kalshi"}
               </Badge>
             </div>
 
@@ -85,6 +91,18 @@ export function BetCard({ bet, className }: BetCardProps) {
                 <span className="text-xs">{formatTimestamp(bet.timestamp)}</span>
               </div>
             </div>
+
+            <a
+              href={getPlatformUrl(bet.platform, bet.marketId, bet.marketSlug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mt-2"
+              data-testid={`link-view-market-${bet.id}`}
+            >
+              View on {bet.platform === "polymarket" ? "Polymarket" : "Kalshi"}
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
         </div>
       </CardContent>

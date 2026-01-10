@@ -1,9 +1,16 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { TrendingUp, TrendingDown, BarChart3 } from "lucide-react";
+import { TrendingUp, TrendingDown, BarChart3, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Market } from "@shared/schema";
+
+function getPlatformUrl(market: Market): string {
+  if (market.platform === "polymarket") {
+    return `https://polymarket.com/event/${market.slug || market.id}`;
+  }
+  return `https://kalshi.com/markets/${market.id}`;
+}
 
 interface MarketCardProps {
   market: Market;
@@ -32,15 +39,14 @@ export function MarketCard({ market, onClick, className }: MarketCardProps) {
                 </Badge>
               )}
               <Badge
-                variant="outline"
                 className={cn(
-                  "text-xs",
+                  "text-xs text-white",
                   market.platform === "polymarket"
-                    ? "border-chart-3 text-chart-3"
-                    : "border-chart-4 text-chart-4"
+                    ? "bg-violet-600 hover:bg-violet-700"
+                    : "bg-blue-600 hover:bg-blue-700"
                 )}
               >
-                {market.platform === "polymarket" ? "PM" : "KS"}
+                {market.platform === "polymarket" ? "Polymarket" : "Kalshi"}
               </Badge>
             </div>
 
@@ -93,6 +99,18 @@ export function MarketCard({ market, onClick, className }: MarketCardProps) {
                 <span>Ends: {formatDate(market.endDate)}</span>
               )}
             </div>
+
+            <a
+              href={getPlatformUrl(market)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mt-2"
+              data-testid={`link-view-market-${market.id}`}
+            >
+              View on {market.platform === "polymarket" ? "Polymarket" : "Kalshi"}
+              <ExternalLink className="w-3 h-3" />
+            </a>
           </div>
         </div>
       </CardContent>
