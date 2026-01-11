@@ -39,18 +39,21 @@ The frontend follows a page-based structure with shared components:
 
 ### Data Models
 - **Markets**: Prediction market questions with prices, volume, status
-- **Bets**: Individual trades with user, market, amount, side (YES/NO), accountAgeDays/accountAgeHours
-- **TrackedUsers**: New accounts being monitored with stats (totalBets, totalVolume, openPositions), accountAgeDays/accountAgeHours, follow status
+- **Bets**: Individual trades with user, market, amount, side (YES/NO), accountAgeDays/accountAgeHours, isFirstBet, clusterId
+- **TrackedUsers**: New accounts being monitored with stats (totalBets, totalVolume, openPositions), accountAgeDays/accountAgeHours, follow status, first bet info, clusterId
 - **Users**: Application users (authenticated via Replit Auth)
 - **Alerts**: User-defined alert rules with compound conditions
 - **AlertConditions**: Individual conditions for alerts (platform, category, accountAgeHours, betAmount)
 - **AlertNotifications**: Triggered alert instances linked to matching bets
+- **WalletClusters**: Groups of linked wallets with confidence scores and behavioral signals
 
 ### Key Features
 - **Fresh Accounts Filter (0-48h)**: Filter users and bets by accounts less than 48 hours old
 - **Alerts System**: Create custom alerts with compound conditions (e.g., fresh whale: accounts ≤48h old + bets ≥$10K)
 - **Open Positions**: Track number of open positions per user (replaced misleading win rate metric)
 - **Follow System**: Follow users to track their betting activity
+- **First Bet Tracking**: Track and display first bets with "First Bet" badge, dedicated tab in Bet Feed
+- **Wallet Clustering**: Identify linked accounts via behavioral patterns (shared markets, similar timing, similar amounts)
 
 ### Key Design Patterns
 - Shared schema between frontend and backend (`shared/schema.ts`)

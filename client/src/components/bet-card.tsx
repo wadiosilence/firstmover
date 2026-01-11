@@ -1,7 +1,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ArrowUpRight, ArrowDownRight, Clock, ExternalLink } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ArrowUpRight, ArrowDownRight, Clock, ExternalLink, Sparkles, Link2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Bet } from "@shared/schema";
 
@@ -15,9 +16,10 @@ function getPlatformUrl(platform: string, marketId: string, marketSlug?: string 
 interface BetCardProps {
   bet: Bet;
   className?: string;
+  showClusterBadge?: boolean;
 }
 
-export function BetCard({ bet, className }: BetCardProps) {
+export function BetCard({ bet, className, showClusterBadge = true }: BetCardProps) {
   const isYes = bet.side === "YES";
   const accountAgeLabel = getAccountAgeLabel(bet.accountAgeDays || 0);
 
@@ -49,6 +51,32 @@ export function BetCard({ bet, className }: BetCardProps) {
               >
                 {bet.platform === "polymarket" ? "Polymarket" : "Kalshi"}
               </Badge>
+              {bet.isFirstBet && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge className="text-xs bg-amber-500/90 hover:bg-amber-600 text-white gap-1">
+                      <Sparkles className="w-3 h-3" />
+                      First Bet
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>This is the user's first bet on the platform</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+              {showClusterBadge && bet.clusterId && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge variant="outline" className="text-xs gap-1 border-orange-400/50 text-orange-600 dark:text-orange-400">
+                      <Link2 className="w-3 h-3" />
+                      Linked
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>This account is linked to other wallets</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
             </div>
 
             <p className="text-sm text-muted-foreground mt-1 line-clamp-2">

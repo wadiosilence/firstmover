@@ -2,7 +2,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { UserPlus, UserCheck, TrendingUp, DollarSign, Layers, Calendar } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { UserPlus, UserCheck, TrendingUp, DollarSign, Layers, Calendar, Link2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TrackedUser } from "@shared/schema";
 
@@ -44,6 +45,32 @@ export function UserCard({ user, onFollow, className }: UserCardProps) {
                 >
                   {user.platform === "polymarket" ? "Polymarket" : "Kalshi"}
                 </Badge>
+                {user.firstBetId && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge className="text-xs bg-amber-500/90 hover:bg-amber-600 text-white gap-1">
+                        <Sparkles className="w-3 h-3" />
+                        First Bet: ${formatVolume(user.firstBetAmount || 0)}
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>First bet was ${formatVolume(user.firstBetAmount || 0)}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+                {user.clusterId && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Badge variant="outline" className="text-xs gap-1 border-orange-400/50 text-orange-600 dark:text-orange-400">
+                        <Link2 className="w-3 h-3" />
+                        Linked Wallet
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>This account is linked to other wallets in a cluster</p>
+                    </TooltipContent>
+                  </Tooltip>
+                )}
               </div>
 
               <Button

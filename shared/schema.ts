@@ -40,6 +40,12 @@ export const trackedUsers = pgTable("tracked_users", {
   totalVolume: real("total_volume").default(0),
   openPositions: integer("open_positions").default(0), // Replaced win rate with open positions
   isFollowed: boolean("is_followed").default(false),
+  // First bet tracking
+  firstBetId: text("first_bet_id"),
+  firstBetTimestamp: text("first_bet_timestamp"),
+  firstBetAmount: real("first_bet_amount"),
+  // Wallet clustering
+  clusterId: text("cluster_id"),
 });
 
 export const insertTrackedUserSchema = createInsertSchema(trackedUsers).omit({ id: true });
@@ -62,6 +68,8 @@ export const bets = pgTable("bets", {
   timestamp: text("timestamp").notNull(),
   accountAgeDays: integer("account_age_days"),
   accountAgeHours: integer("account_age_hours"), // For fresh account filtering
+  isFirstBet: boolean("is_first_bet").default(false), // First bet tracking
+  clusterId: text("cluster_id"), // Wallet cluster membership
 });
 
 export const insertBetSchema = createInsertSchema(bets).omit({ id: true });
@@ -130,6 +138,29 @@ export const insertAlertNotificationSchema = createInsertSchema(alertNotificatio
 export type InsertAlertNotification = z.infer<typeof insertAlertNotificationSchema>;
 export type AlertNotification = typeof alertNotifications.$inferSelect;
 
+// Wallet clusters schema (for linked account detection)
+export const walletClusters = pgTable("wallet_clusters", {
+  id: varchar("id").primaryKey(),
+  name: text("name"),
+  memberCount: integer("member_count").default(0),
+  totalVolume: real("total_volume").default(0),
+  confidenceScore: real("confidence_score").default(0), // 0-1 score indicating cluster strength
+  detectedAt: timestamp("detected_at").defaultNow(),
+  // Reasons for clustering
+  sharedMarkets: boolean("shared_markets").default(false),
+  similarTiming: boolean("similar_timing").default(false),
+  similarAmounts: boolean("similar_amounts").default(false),
+});
+
+export const insertWalletClusterSchema = createInsertSchema(walletClusters).omit({ id: true, detectedAt: true });
+export type InsertWalletCluster = z.infer<typeof insertWalletClusterSchema>;
+export type WalletCluster = typeof walletClusters.$inferSelect;
+
+// Wallet cluster with members (for API responses)
+export interface WalletClusterWithMembers extends WalletCluster {
+  members: TrackedUser[];
+}
+
 // Alert with conditions (for API responses)
 export interface AlertWithConditions extends Alert {
   conditions: AlertCondition[];
@@ -160,6 +191,7 @@ export interface FilterOptions {
   minBetSize: number;
   sortBy: "timestamp" | "amount" | "accountAge";
   sortOrder: "asc" | "desc";
+  isFirstBet?: boolean; // Filter for first bets only
 }
 
 // Export auth models

@@ -13,7 +13,9 @@ import type {
   AlertWithConditions,
   AlertNotificationWithDetails,
   AlertConditionType,
-  AlertComparator
+  AlertComparator,
+  WalletCluster, InsertWalletCluster,
+  WalletClusterWithMembers
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -52,6 +54,11 @@ export interface IStorage {
   createAlertNotification(notification: InsertAlertNotification & { id: string }): Promise<AlertNotification>;
   markNotificationRead(id: string): Promise<AlertNotification | undefined>;
   getUnreadNotificationCount(userId: string): Promise<number>;
+  
+  // Wallet cluster methods
+  getWalletClusters(): Promise<WalletClusterWithMembers[]>;
+  getWalletCluster(id: string): Promise<WalletClusterWithMembers | undefined>;
+  upsertWalletCluster(cluster: InsertWalletCluster & { id: string }): Promise<WalletCluster>;
 }
 
 export class MemStorage implements IStorage {
@@ -63,6 +70,7 @@ export class MemStorage implements IStorage {
   private alerts: Map<string, Alert>;
   private alertConditions: Map<string, AlertCondition>;
   private alertNotifications: Map<string, AlertNotification>;
+  private walletClusters: Map<string, WalletCluster>;
 
   constructor() {
     this.users = new Map();
@@ -73,6 +81,7 @@ export class MemStorage implements IStorage {
     this.alerts = new Map();
     this.alertConditions = new Map();
     this.alertNotifications = new Map();
+    this.walletClusters = new Map();
     
     this.seedData();
   }
@@ -204,6 +213,10 @@ export class MemStorage implements IStorage {
         totalVolume: 45000,
         openPositions: 3,
         isFollowed: true,
+        firstBetId: "bet-first-1",
+        firstBetTimestamp: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(),
+        firstBetAmount: 2000,
+        clusterId: "cluster-1",
       },
       {
         id: "user-2",
@@ -217,6 +230,10 @@ export class MemStorage implements IStorage {
         totalVolume: 22500,
         openPositions: 2,
         isFollowed: false,
+        firstBetId: "bet-first-2",
+        firstBetTimestamp: new Date(now.getTime() - 12 * 24 * 60 * 60 * 1000 + 2 * 60 * 60 * 1000).toISOString(),
+        firstBetAmount: 1500,
+        clusterId: "cluster-1",
       },
       {
         id: "user-3",
@@ -230,6 +247,9 @@ export class MemStorage implements IStorage {
         totalVolume: 78000,
         openPositions: 5,
         isFollowed: true,
+        firstBetId: "bet-3",
+        firstBetTimestamp: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+        firstBetAmount: 8000,
       },
       {
         id: "user-4",
@@ -243,6 +263,9 @@ export class MemStorage implements IStorage {
         totalVolume: 15000,
         openPositions: 1,
         isFollowed: false,
+        firstBetId: "bet-7",
+        firstBetTimestamp: new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString(),
+        firstBetAmount: 1800,
       },
       {
         id: "user-5",
@@ -256,6 +279,9 @@ export class MemStorage implements IStorage {
         totalVolume: 52000,
         openPositions: 4,
         isFollowed: true,
+        firstBetId: "bet-5",
+        firstBetTimestamp: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
+        firstBetAmount: 12000,
       },
       {
         id: "user-6",
@@ -269,6 +295,9 @@ export class MemStorage implements IStorage {
         totalVolume: 31000,
         openPositions: 2,
         isFollowed: false,
+        firstBetId: "bet-6",
+        firstBetTimestamp: new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString(),
+        firstBetAmount: 4200,
       },
       {
         id: "user-7",
@@ -278,10 +307,13 @@ export class MemStorage implements IStorage {
         accountCreatedAt: new Date(now.getTime() - 18 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 0,
         accountAgeHours: 18,
-        totalBets: 3,
-        totalVolume: 25000,
-        openPositions: 2,
+        totalBets: 1,
+        totalVolume: 15000,
+        openPositions: 1,
         isFollowed: false,
+        firstBetId: "bet-9",
+        firstBetTimestamp: new Date(now.getTime() - 30 * 60 * 1000).toISOString(),
+        firstBetAmount: 15000,
       },
       {
         id: "user-8",
@@ -291,10 +323,41 @@ export class MemStorage implements IStorage {
         accountCreatedAt: new Date(now.getTime() - 36 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 1,
         accountAgeHours: 36,
-        totalBets: 5,
-        totalVolume: 8500,
-        openPositions: 3,
+        totalBets: 1,
+        totalVolume: 3200,
+        openPositions: 1,
         isFollowed: false,
+        firstBetId: "bet-10",
+        firstBetTimestamp: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString(),
+        firstBetAmount: 3200,
+      },
+      {
+        id: "user-9",
+        platform: "polymarket",
+        address: "0xlinked111222333444555666777888999aaabbb",
+        username: "LinkedWallet1",
+        accountCreatedAt: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 4,
+        accountAgeHours: 96,
+        totalBets: 6,
+        totalVolume: 18000,
+        openPositions: 2,
+        isFollowed: false,
+        clusterId: "cluster-2",
+      },
+      {
+        id: "user-10",
+        platform: "polymarket",
+        address: "0xlinked999888777666555444333222111ccc",
+        username: "LinkedWallet2",
+        accountCreatedAt: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000 + 30 * 60 * 1000).toISOString(),
+        accountAgeDays: 4,
+        accountAgeHours: 95,
+        totalBets: 6,
+        totalVolume: 18500,
+        openPositions: 2,
+        isFollowed: false,
+        clusterId: "cluster-2",
       },
     ];
 
@@ -318,6 +381,8 @@ export class MemStorage implements IStorage {
         timestamp: new Date(now.getTime() - 15 * 60 * 1000).toISOString(),
         accountAgeDays: 5,
         accountAgeHours: 120,
+        isFirstBet: false,
+        clusterId: "cluster-1",
       },
       {
         id: "bet-2",
@@ -443,6 +508,7 @@ export class MemStorage implements IStorage {
         timestamp: new Date(now.getTime() - 30 * 60 * 1000).toISOString(),
         accountAgeDays: 0,
         accountAgeHours: 18,
+        isFirstBet: true,
       },
       {
         id: "bet-10",
@@ -458,11 +524,43 @@ export class MemStorage implements IStorage {
         timestamp: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 1,
         accountAgeHours: 36,
+        isFirstBet: true,
       },
     ];
 
     for (const bet of sampleBets) {
       this.bets.set(bet.id, bet as Bet);
+    }
+    
+    // Sample wallet clusters
+    const sampleClusters: (InsertWalletCluster & { id: string })[] = [
+      {
+        id: "cluster-1",
+        name: "Crypto Trading Group A",
+        memberCount: 2,
+        totalVolume: 67500,
+        confidenceScore: 0.85,
+        sharedMarkets: true,
+        similarTiming: true,
+        similarAmounts: false,
+      },
+      {
+        id: "cluster-2",
+        name: "Linked Wallets B",
+        memberCount: 2,
+        totalVolume: 36500,
+        confidenceScore: 0.92,
+        sharedMarkets: true,
+        similarTiming: true,
+        similarAmounts: true,
+      },
+    ];
+    
+    for (const cluster of sampleClusters) {
+      this.walletClusters.set(cluster.id, {
+        ...cluster,
+        detectedAt: new Date()
+      } as WalletCluster);
     }
   }
 
@@ -525,7 +623,7 @@ export class MemStorage implements IStorage {
     return market as Market;
   }
 
-  async getBets(filters?: FilterOptions & { limit?: number }): Promise<Bet[]> {
+  async getBets(filters?: FilterOptions & { limit?: number; isFirstBet?: boolean }): Promise<Bet[]> {
     let bets = Array.from(this.bets.values());
     
     if (filters?.platform && filters.platform !== "all") {
@@ -550,6 +648,11 @@ export class MemStorage implements IStorage {
         const hours = b.accountAgeHours ?? (b.accountAgeDays ? b.accountAgeDays * 24 : null);
         return hours !== null && hours <= filters.accountAgeHoursMax!;
       });
+    }
+    
+    // First bets only filter
+    if (filters?.isFirstBet === true) {
+      bets = bets.filter(b => b.isFirstBet === true);
     }
     
     if (filters?.sortBy === "timestamp") {
@@ -796,6 +899,39 @@ export class MemStorage implements IStorage {
     return Array.from(this.alertNotifications.values())
       .filter(n => alertIds.has(n.alertId) && !n.isRead)
       .length;
+  }
+  
+  // Wallet cluster methods
+  async getWalletClusters(): Promise<WalletClusterWithMembers[]> {
+    const clusters = Array.from(this.walletClusters.values());
+    return clusters.map(cluster => ({
+      ...cluster,
+      members: Array.from(this.trackedUsers.values()).filter(u => u.clusterId === cluster.id)
+    }));
+  }
+  
+  async getWalletCluster(id: string): Promise<WalletClusterWithMembers | undefined> {
+    const cluster = this.walletClusters.get(id);
+    if (!cluster) return undefined;
+    return {
+      ...cluster,
+      members: Array.from(this.trackedUsers.values()).filter(u => u.clusterId === cluster.id)
+    };
+  }
+  
+  async upsertWalletCluster(cluster: InsertWalletCluster & { id: string }): Promise<WalletCluster> {
+    const newCluster: WalletCluster = {
+      ...cluster,
+      memberCount: cluster.memberCount ?? 0,
+      totalVolume: cluster.totalVolume ?? 0,
+      confidenceScore: cluster.confidenceScore ?? 0,
+      sharedMarkets: cluster.sharedMarkets ?? false,
+      similarTiming: cluster.similarTiming ?? false,
+      similarAmounts: cluster.similarAmounts ?? false,
+      detectedAt: new Date()
+    };
+    this.walletClusters.set(cluster.id, newCluster);
+    return newCluster;
   }
 }
 

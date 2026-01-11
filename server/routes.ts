@@ -57,9 +57,9 @@ export async function registerRoutes(
 
   app.get("/api/bets", async (req, res) => {
     try {
-      const { platform, accountAgeMin, accountAgeMax, accountAgeHoursMax, minBetSize, sortBy, sortOrder, limit } = req.query;
+      const { platform, accountAgeMin, accountAgeMax, accountAgeHoursMax, minBetSize, sortBy, sortOrder, limit, isFirstBet } = req.query;
       
-      const filters: FilterOptions & { limit?: number } = {
+      const filters: FilterOptions & { limit?: number; isFirstBet?: boolean } = {
         platform: (platform as Platform | "all") || "all",
         accountAgeMin: accountAgeMin ? parseInt(accountAgeMin as string) : 1,
         accountAgeMax: accountAgeMax ? parseInt(accountAgeMax as string) : 28,
@@ -68,6 +68,7 @@ export async function registerRoutes(
         sortBy: (sortBy as FilterOptions["sortBy"]) || "timestamp",
         sortOrder: (sortOrder as FilterOptions["sortOrder"]) || "desc",
         limit: limit ? parseInt(limit as string) : undefined,
+        isFirstBet: isFirstBet === "true" ? true : undefined,
       };
       
       const bets = await storage.getBets(filters);
@@ -311,6 +312,30 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error marking notification read:", error);
       res.status(500).json({ error: "Failed to mark notification read" });
+    }
+  });
+  
+  // Wallet cluster routes
+  app.get("/api/clusters", async (req, res) => {
+    try {
+      const clusters = await storage.getWalletClusters();
+      res.json(clusters);
+    } catch (error) {
+      console.error("Error fetching clusters:", error);
+      res.status(500).json({ error: "Failed to fetch clusters" });
+    }
+  });
+  
+  app.get("/api/clusters/:id", async (req, res) => {
+    try {
+      const cluster = await storage.getWalletCluster(req.params.id);
+      if (!cluster) {
+        return res.status(404).json({ error: "Cluster not found" });
+      }
+      res.json(cluster);
+    } catch (error) {
+      console.error("Error fetching cluster:", error);
+      res.status(500).json({ error: "Failed to fetch cluster" });
     }
   });
 

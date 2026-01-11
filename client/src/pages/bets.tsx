@@ -6,7 +6,7 @@ import { FilterPanel } from "@/components/filter-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Activity, TrendingUp, DollarSign, Zap } from "lucide-react";
+import { Activity, TrendingUp, DollarSign, Zap, Sparkles } from "lucide-react";
 import type { Bet, FilterOptions } from "@shared/schema";
 
 export default function Bets() {
@@ -34,6 +34,10 @@ export default function Bets() {
     queryParams.accountAgeHoursMax = String(filters.accountAgeHoursMax);
   }
   
+  if (activeTab === "first") {
+    queryParams.isFirstBet = "true";
+  }
+  
   const queryString = new URLSearchParams(queryParams).toString();
 
   const {
@@ -49,6 +53,7 @@ export default function Bets() {
     if (activeTab === "large") return bet.amount >= 1000;
     if (activeTab === "yes") return bet.side === "YES";
     if (activeTab === "no") return bet.side === "NO";
+    if (activeTab === "first") return true;
     return true;
   });
 
@@ -95,6 +100,10 @@ export default function Bets() {
           <TabsTrigger value="no" className="gap-2" data-testid="tab-no-bets">
             <TrendingUp className="w-4 h-4 rotate-180" />
             NO
+          </TabsTrigger>
+          <TabsTrigger value="first" className="gap-2" data-testid="tab-first-bets">
+            <Sparkles className="w-4 h-4" />
+            First Bets
           </TabsTrigger>
         </TabsList>
 
