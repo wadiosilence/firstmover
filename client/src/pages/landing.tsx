@@ -1,0 +1,139 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { TrendingUp, Bell, Users, BarChart3, Zap, Shield } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+export default function Landing() {
+  return (
+    <div className="min-h-screen bg-background">
+      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container mx-auto flex h-14 items-center justify-between gap-4 px-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-6 w-6 text-primary" />
+            <span className="text-xl font-bold">MarketPulse</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button asChild data-testid="button-login-nav">
+              <a href="/api/login">Get Started</a>
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      <main className="pt-14">
+        <section className="container mx-auto px-4 py-24 md:py-32">
+          <div className="mx-auto max-w-4xl text-center">
+            <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+              Track Smart Money on{" "}
+              <span className="text-primary">Prediction Markets</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
+              Monitor new account activity on Polymarket and Kalshi. Identify patterns, 
+              follow high-signal traders, and get alerts when fresh accounts make big moves.
+            </p>
+            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+              <Button size="lg" asChild data-testid="button-login-hero">
+                <a href="/api/login">Start Tracking Free</a>
+              </Button>
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              No credit card required
+            </p>
+          </div>
+        </section>
+
+        <section className="container mx-auto px-4 py-16">
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-center text-2xl font-bold mb-12">
+              Why Track New Accounts?
+            </h2>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <Card className="hover-elevate">
+                <CardContent className="pt-6">
+                  <Zap className="h-10 w-10 text-primary mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">Fresh Account Signal</h3>
+                  <p className="text-sm text-muted-foreground">
+                    New accounts placing large bets often signal informed trading. 
+                    Track accounts under 48 hours old making their first big moves.
+                  </p>
+                </CardContent>
+              </Card>
+              
+              <Card className="hover-elevate">
+                <CardContent className="pt-6">
+                  <Bell className="h-10 w-10 text-primary mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">Smart Alerts</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Set compound alerts: "Notify me when accounts under 24 hours old 
+                    place bets over $10K on political markets."
+                  </p>
+                </CardContent>
+              </Card>
+              
+              <Card className="hover-elevate">
+                <CardContent className="pt-6">
+                  <Users className="h-10 w-10 text-primary mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">Follow Traders</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Track specific accounts across platforms. Get notified when 
+                    traders you follow make new positions.
+                  </p>
+                </CardContent>
+              </Card>
+              
+              <Card className="hover-elevate">
+                <CardContent className="pt-6">
+                  <BarChart3 className="h-10 w-10 text-primary mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">Real-Time Feed</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Live bet feed from Polymarket and Kalshi with filters for 
+                    account age, bet size, and market category.
+                  </p>
+                </CardContent>
+              </Card>
+              
+              <Card className="hover-elevate">
+                <CardContent className="pt-6">
+                  <TrendingUp className="h-10 w-10 text-primary mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">Market Intelligence</h3>
+                  <p className="text-sm text-muted-foreground">
+                    See which markets are attracting new account activity. 
+                    Spot trends before they show up in the odds.
+                  </p>
+                </CardContent>
+              </Card>
+              
+              <Card className="hover-elevate">
+                <CardContent className="pt-6">
+                  <Shield className="h-10 w-10 text-primary mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">Multi-Platform</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Track activity across Polymarket and Kalshi from one dashboard. 
+                    Compare signals across platforms.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </section>
+
+        <section className="container mx-auto px-4 py-16 text-center">
+          <h2 className="text-2xl font-bold mb-4">Ready to find the signal?</h2>
+          <p className="text-muted-foreground mb-8">
+            Join traders using new account data to inform their predictions.
+          </p>
+          <Button size="lg" asChild data-testid="button-login-cta">
+            <a href="/api/login">Get Started Free</a>
+          </Button>
+        </section>
+
+        <footer className="border-t border-border py-8">
+          <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
+            <p>MarketPulse - Prediction Market Intelligence</p>
+          </div>
+        </footer>
+      </main>
+    </div>
+  );
+}
