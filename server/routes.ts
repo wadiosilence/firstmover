@@ -1,8 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import type { FilterOptions, Platform } from "@shared/schema";
+import type { FilterOptions, Platform, AlertConditionType, AlertComparator } from "@shared/schema";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { randomUUID } from "crypto";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -132,6 +133,183 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Error following user:", error);
       res.status(500).json({ error: "Failed to follow user" });
+    }
+  });
+
+  // Alert routes - all protected with authentication
+  app.get("/api/alerts", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const alerts = await storage.getAlerts(userId);
+      res.json(alerts);
+    } catch (error) {
+      console.error("Error fetching alerts:", error);
+      res.status(500).json({ error: "Failed to fetch alerts" });
+    }
+  });
+
+  app.post("/api/alerts", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const { name, description, conditions } = req.body;
+      
+      if (!name || !conditions || !Array.isArray(conditions) || conditions.length === 0) {
+        return res.status(400).json({ error: "Name and at least one condition are required" });
+      }
+      
+      const alertId = randomUUID();
+      const alertConditions = conditions.map((c: { conditionType: AlertConditionType; comparator: AlertComparator; value: string }) => ({
+        id: randomUUID(),
+        alertId,
+        conditionType: c.conditionType,
+        comparator: c.comparator,
+        value: c.value
+      }));
+      
+      const alert = await storage.createAlert(
+        { id: alertId, userId, name, description },
+        alertConditions
+      );
+      
+      res.status(201).json(alert);
+    } catch (error) {
+      console.error("Error creating alert:", error);
+      res.status(500).json({ error: "Failed to create alert" });
+    }
+  });
+
+  app.get("/api/alerts/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const alert = await storage.getAlert(req.params.id);
+      
+      if (!alert) {
+        return res.status(404).json({ error: "Alert not found" });
+      }
+      
+      if (alert.userId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      res.json(alert);
+    } catch (error) {
+      console.error("Error fetching alert:", error);
+      res.status(500).json({ error: "Failed to fetch alert" });
+    }
+  });
+
+  app.patch("/api/alerts/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const alert = await storage.getAlert(req.params.id);
+      
+      if (!alert) {
+        return res.status(404).json({ error: "Alert not found" });
+      }
+      
+      if (alert.userId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const { name, description, isActive } = req.body;
+      const updated = await storage.updateAlert(req.params.id, { name, description, isActive });
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating alert:", error);
+      res.status(500).json({ error: "Failed to update alert" });
+    }
+  });
+
+  app.delete("/api/alerts/:id", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const alert = await storage.getAlert(req.params.id);
+      
+      if (!alert) {
+        return res.status(404).json({ error: "Alert not found" });
+      }
+      
+      if (alert.userId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      await storage.deleteAlert(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting alert:", error);
+      res.status(500).json({ error: "Failed to delete alert" });
+    }
+  });
+
+  app.post("/api/alerts/:id/toggle", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const alert = await storage.getAlert(req.params.id);
+      
+      if (!alert) {
+        return res.status(404).json({ error: "Alert not found" });
+      }
+      
+      if (alert.userId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const toggled = await storage.toggleAlert(req.params.id);
+      res.json(toggled);
+    } catch (error) {
+      console.error("Error toggling alert:", error);
+      res.status(500).json({ error: "Failed to toggle alert" });
+    }
+  });
+
+  // Alert notifications routes
+  app.get("/api/alert-notifications", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const { alertId, isRead } = req.query;
+      
+      const notifications = await storage.getAlertNotifications(userId, {
+        alertId: alertId as string | undefined,
+        isRead: isRead === "true" ? true : isRead === "false" ? false : undefined
+      });
+      
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ error: "Failed to fetch notifications" });
+    }
+  });
+
+  app.get("/api/alert-notifications/count", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const count = await storage.getUnreadNotificationCount(userId);
+      res.json({ count });
+    } catch (error) {
+      console.error("Error fetching notification count:", error);
+      res.status(500).json({ error: "Failed to fetch notification count" });
+    }
+  });
+
+  app.patch("/api/alert-notifications/:id/read", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      
+      const userNotifications = await storage.getAlertNotifications(userId);
+      const notificationExists = userNotifications.some(n => n.id === req.params.id);
+      
+      if (!notificationExists) {
+        return res.status(404).json({ error: "Notification not found" });
+      }
+      
+      const notification = await storage.markNotificationRead(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ error: "Notification not found" });
+      }
+      res.json(notification);
+    } catch (error) {
+      console.error("Error marking notification read:", error);
+      res.status(500).json({ error: "Failed to mark notification read" });
     }
   });
 

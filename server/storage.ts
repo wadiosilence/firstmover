@@ -1,19 +1,26 @@
 import type { 
-  User, InsertUser, 
+  User, UpsertUser, 
   Market, InsertMarket,
   Bet, InsertBet,
   TrackedUser, InsertTrackedUser,
   Position, InsertPosition,
   DashboardStats,
   Platform,
-  FilterOptions
+  FilterOptions,
+  Alert, InsertAlert,
+  AlertCondition, InsertAlertCondition,
+  AlertNotification, InsertAlertNotification,
+  AlertWithConditions,
+  AlertNotificationWithDetails,
+  AlertConditionType,
+  AlertComparator
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
   
   getMarkets(filters?: { platform?: Platform | "all"; category?: string; sortBy?: string; limit?: number }): Promise<Market[]>;
   getMarket(id: string): Promise<Market | undefined>;
@@ -30,6 +37,21 @@ export interface IStorage {
   unfollowUser(userId: string): Promise<TrackedUser | undefined>;
   
   getStats(): Promise<DashboardStats>;
+  
+  // Alert methods
+  getAlerts(userId: string): Promise<AlertWithConditions[]>;
+  getAlert(id: string): Promise<AlertWithConditions | undefined>;
+  createAlert(alert: InsertAlert & { id: string }, conditions: (InsertAlertCondition & { id: string })[]): Promise<AlertWithConditions>;
+  updateAlert(id: string, updates: Partial<InsertAlert>): Promise<Alert | undefined>;
+  deleteAlert(id: string): Promise<boolean>;
+  toggleAlert(id: string): Promise<Alert | undefined>;
+  getActiveAlertsForPlatform(platform: Platform): Promise<AlertWithConditions[]>;
+  
+  // Alert notification methods
+  getAlertNotifications(userId: string, filters?: { alertId?: string; isRead?: boolean }): Promise<AlertNotificationWithDetails[]>;
+  createAlertNotification(notification: InsertAlertNotification & { id: string }): Promise<AlertNotification>;
+  markNotificationRead(id: string): Promise<AlertNotification | undefined>;
+  getUnreadNotificationCount(userId: string): Promise<number>;
 }
 
 export class MemStorage implements IStorage {
@@ -38,6 +60,9 @@ export class MemStorage implements IStorage {
   private bets: Map<string, Bet>;
   private trackedUsers: Map<string, TrackedUser>;
   private positions: Map<string, Position>;
+  private alerts: Map<string, Alert>;
+  private alertConditions: Map<string, AlertCondition>;
+  private alertNotifications: Map<string, AlertNotification>;
 
   constructor() {
     this.users = new Map();
@@ -45,6 +70,9 @@ export class MemStorage implements IStorage {
     this.bets = new Map();
     this.trackedUsers = new Map();
     this.positions = new Map();
+    this.alerts = new Map();
+    this.alertConditions = new Map();
+    this.alertNotifications = new Map();
     
     this.seedData();
   }
@@ -371,15 +399,24 @@ export class MemStorage implements IStorage {
     return this.users.get(id);
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
+  async getUserByEmail(email: string): Promise<User | undefined> {
     return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+      (user) => user.email === email,
     );
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
+  async upsertUser(upsertUser: UpsertUser): Promise<User> {
+    const id = upsertUser.id || randomUUID();
+    const existing = this.users.get(id);
+    const user: User = { 
+      id,
+      email: upsertUser.email ?? existing?.email ?? null,
+      firstName: upsertUser.firstName ?? existing?.firstName ?? null,
+      lastName: upsertUser.lastName ?? existing?.lastName ?? null,
+      profileImageUrl: upsertUser.profileImageUrl ?? existing?.profileImageUrl ?? null,
+      createdAt: existing?.createdAt ?? new Date(),
+      updatedAt: new Date()
+    };
     this.users.set(id, user);
     return user;
   }
@@ -533,6 +570,153 @@ export class MemStorage implements IStorage {
       topBetAmount: topBet,
       activePlatforms: Array.from(platforms) as Platform[],
     };
+  }
+
+  // Alert methods
+  async getAlerts(userId: string): Promise<AlertWithConditions[]> {
+    const userAlerts = Array.from(this.alerts.values()).filter(a => a.userId === userId);
+    return userAlerts.map(alert => ({
+      ...alert,
+      conditions: Array.from(this.alertConditions.values()).filter(c => c.alertId === alert.id)
+    }));
+  }
+
+  async getAlert(id: string): Promise<AlertWithConditions | undefined> {
+    const alert = this.alerts.get(id);
+    if (!alert) return undefined;
+    return {
+      ...alert,
+      conditions: Array.from(this.alertConditions.values()).filter(c => c.alertId === id)
+    };
+  }
+
+  async createAlert(alert: InsertAlert & { id: string }, conditions: (InsertAlertCondition & { id: string })[]): Promise<AlertWithConditions> {
+    const newAlert: Alert = {
+      id: alert.id,
+      userId: alert.userId,
+      name: alert.name,
+      description: alert.description ?? null,
+      isActive: alert.isActive ?? true,
+      createdAt: new Date()
+    };
+    this.alerts.set(alert.id, newAlert);
+    
+    const savedConditions: AlertCondition[] = [];
+    for (const condition of conditions) {
+      const newCondition: AlertCondition = {
+        id: condition.id,
+        alertId: condition.alertId,
+        conditionType: condition.conditionType as AlertConditionType,
+        comparator: condition.comparator as AlertComparator,
+        value: condition.value
+      };
+      this.alertConditions.set(condition.id, newCondition);
+      savedConditions.push(newCondition);
+    }
+    
+    return { ...newAlert, conditions: savedConditions };
+  }
+
+  async updateAlert(id: string, updates: Partial<InsertAlert>): Promise<Alert | undefined> {
+    const alert = this.alerts.get(id);
+    if (!alert) return undefined;
+    const updated = { ...alert, ...updates };
+    this.alerts.set(id, updated);
+    return updated;
+  }
+
+  async deleteAlert(id: string): Promise<boolean> {
+    const existed = this.alerts.has(id);
+    this.alerts.delete(id);
+    // Delete associated conditions
+    for (const [condId, cond] of Array.from(this.alertConditions.entries())) {
+      if (cond.alertId === id) {
+        this.alertConditions.delete(condId);
+      }
+    }
+    // Delete associated notifications
+    for (const [notifId, notif] of Array.from(this.alertNotifications.entries())) {
+      if (notif.alertId === id) {
+        this.alertNotifications.delete(notifId);
+      }
+    }
+    return existed;
+  }
+
+  async toggleAlert(id: string): Promise<Alert | undefined> {
+    const alert = this.alerts.get(id);
+    if (!alert) return undefined;
+    alert.isActive = !alert.isActive;
+    this.alerts.set(id, alert);
+    return alert;
+  }
+
+  async getActiveAlertsForPlatform(platform: Platform): Promise<AlertWithConditions[]> {
+    const activeAlerts = Array.from(this.alerts.values()).filter(a => a.isActive);
+    const alertsWithConditions = activeAlerts.map(alert => ({
+      ...alert,
+      conditions: Array.from(this.alertConditions.values()).filter(c => c.alertId === alert.id)
+    }));
+    
+    return alertsWithConditions.filter(alert => {
+      const platformCondition = alert.conditions.find(c => c.conditionType === "platform");
+      if (!platformCondition) return true;
+      return platformCondition.value.toLowerCase() === platform.toLowerCase();
+    });
+  }
+
+  // Alert notification methods
+  async getAlertNotifications(userId: string, filters?: { alertId?: string; isRead?: boolean }): Promise<AlertNotificationWithDetails[]> {
+    const userAlerts = Array.from(this.alerts.values()).filter(a => a.userId === userId);
+    const alertIds = new Set(userAlerts.map(a => a.id));
+    
+    let notifications = Array.from(this.alertNotifications.values())
+      .filter(n => alertIds.has(n.alertId));
+    
+    if (filters?.alertId) {
+      notifications = notifications.filter(n => n.alertId === filters.alertId);
+    }
+    if (filters?.isRead !== undefined) {
+      notifications = notifications.filter(n => n.isRead === filters.isRead);
+    }
+    
+    notifications.sort((a, b) => {
+      const aTime = a.triggeredAt ? new Date(a.triggeredAt).getTime() : 0;
+      const bTime = b.triggeredAt ? new Date(b.triggeredAt).getTime() : 0;
+      return bTime - aTime;
+    });
+    
+    return notifications.map(n => {
+      const alert = this.alerts.get(n.alertId)!;
+      const bet = this.bets.get(n.betId)!;
+      return { ...n, alert, bet };
+    }).filter(n => n.alert && n.bet);
+  }
+
+  async createAlertNotification(notification: InsertAlertNotification & { id: string }): Promise<AlertNotification> {
+    const newNotification: AlertNotification = {
+      ...notification,
+      isRead: notification.isRead ?? false,
+      triggeredAt: new Date()
+    };
+    this.alertNotifications.set(notification.id, newNotification);
+    return newNotification;
+  }
+
+  async markNotificationRead(id: string): Promise<AlertNotification | undefined> {
+    const notification = this.alertNotifications.get(id);
+    if (!notification) return undefined;
+    notification.isRead = true;
+    this.alertNotifications.set(id, notification);
+    return notification;
+  }
+
+  async getUnreadNotificationCount(userId: string): Promise<number> {
+    const userAlerts = Array.from(this.alerts.values()).filter(a => a.userId === userId);
+    const alertIds = new Set(userAlerts.map(a => a.id));
+    return Array.from(this.alertNotifications.values())
+      .filter(n => alertIds.has(n.alertId) && !n.isRead)
+      .length;
   }
 }
 
