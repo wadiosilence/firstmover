@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import type { FilterOptions, Platform } from "@shared/schema";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -117,7 +117,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/users/:id/follow", async (req, res) => {
+  app.post("/api/users/:id/follow", isAuthenticated, async (req, res) => {
     try {
       const user = await storage.getTrackedUser(req.params.id);
       if (!user) {

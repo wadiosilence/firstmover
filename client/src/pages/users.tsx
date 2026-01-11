@@ -16,6 +16,7 @@ import {
 import { Search, Users, UserCheck, UserPlus } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/auth-utils";
 import type { TrackedUser, Platform } from "@shared/schema";
 
 export default function UsersPage() {
@@ -49,7 +50,18 @@ export default function UsersPage() {
           : "Removed from your followed list",
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to follow users",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 1000);
+        return;
+      }
       toast({
         title: "Error",
         description: "Failed to update follow status",
