@@ -57,12 +57,13 @@ export async function registerRoutes(
 
   app.get("/api/bets", async (req, res) => {
     try {
-      const { platform, accountAgeMin, accountAgeMax, minBetSize, sortBy, sortOrder, limit } = req.query;
+      const { platform, accountAgeMin, accountAgeMax, accountAgeHoursMax, minBetSize, sortBy, sortOrder, limit } = req.query;
       
       const filters: FilterOptions & { limit?: number } = {
         platform: (platform as Platform | "all") || "all",
         accountAgeMin: accountAgeMin ? parseInt(accountAgeMin as string) : 1,
         accountAgeMax: accountAgeMax ? parseInt(accountAgeMax as string) : 28,
+        accountAgeHoursMax: accountAgeHoursMax ? parseInt(accountAgeHoursMax as string) : undefined,
         minBetSize: minBetSize ? parseInt(minBetSize as string) : 0,
         sortBy: (sortBy as FilterOptions["sortBy"]) || "timestamp",
         sortOrder: (sortOrder as FilterOptions["sortOrder"]) || "desc",

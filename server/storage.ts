@@ -199,9 +199,10 @@ export class MemStorage implements IStorage {
         username: "CryptoWhale23",
         accountCreatedAt: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 5,
+        accountAgeHours: 120,
         totalBets: 12,
         totalVolume: 45000,
-        winRate: 0.67,
+        openPositions: 3,
         isFollowed: true,
       },
       {
@@ -211,9 +212,10 @@ export class MemStorage implements IStorage {
         username: "NewTrader2026",
         accountCreatedAt: new Date(now.getTime() - 12 * 24 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 12,
+        accountAgeHours: 288,
         totalBets: 8,
         totalVolume: 22500,
-        winRate: 0.75,
+        openPositions: 2,
         isFollowed: false,
       },
       {
@@ -223,9 +225,10 @@ export class MemStorage implements IStorage {
         username: "EconPredictor",
         accountCreatedAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 3,
+        accountAgeHours: 72,
         totalBets: 25,
         totalVolume: 78000,
-        winRate: 0.52,
+        openPositions: 5,
         isFollowed: true,
       },
       {
@@ -235,9 +238,10 @@ export class MemStorage implements IStorage {
         username: null,
         accountCreatedAt: new Date(now.getTime() - 21 * 24 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 21,
+        accountAgeHours: 504,
         totalBets: 4,
         totalVolume: 15000,
-        winRate: 0.5,
+        openPositions: 1,
         isFollowed: false,
       },
       {
@@ -247,9 +251,10 @@ export class MemStorage implements IStorage {
         username: "SportsGuru",
         accountCreatedAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 7,
+        accountAgeHours: 168,
         totalBets: 18,
         totalVolume: 52000,
-        winRate: 0.61,
+        openPositions: 4,
         isFollowed: true,
       },
       {
@@ -259,9 +264,36 @@ export class MemStorage implements IStorage {
         username: "TechBets",
         accountCreatedAt: new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 15,
+        accountAgeHours: 360,
         totalBets: 9,
         totalVolume: 31000,
-        winRate: 0.78,
+        openPositions: 2,
+        isFollowed: false,
+      },
+      {
+        id: "user-7",
+        platform: "polymarket",
+        address: "0xfresh123456789abcdef0123456789abcdef01234",
+        username: "FreshWhale",
+        accountCreatedAt: new Date(now.getTime() - 18 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 0,
+        accountAgeHours: 18,
+        totalBets: 3,
+        totalVolume: 25000,
+        openPositions: 2,
+        isFollowed: false,
+      },
+      {
+        id: "user-8",
+        platform: "kalshi",
+        address: "ks_user_fresh456",
+        username: "NewbieTrader",
+        accountCreatedAt: new Date(now.getTime() - 36 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 1,
+        accountAgeHours: 36,
+        totalBets: 5,
+        totalVolume: 8500,
+        openPositions: 3,
         isFollowed: false,
       },
     ];
@@ -285,6 +317,7 @@ export class MemStorage implements IStorage {
         amount: 5000,
         timestamp: new Date(now.getTime() - 15 * 60 * 1000).toISOString(),
         accountAgeDays: 5,
+        accountAgeHours: 120,
       },
       {
         id: "bet-2",
@@ -300,6 +333,7 @@ export class MemStorage implements IStorage {
         amount: 2500,
         timestamp: new Date(now.getTime() - 45 * 60 * 1000).toISOString(),
         accountAgeDays: 12,
+        accountAgeHours: 288,
       },
       {
         id: "bet-3",
@@ -314,6 +348,7 @@ export class MemStorage implements IStorage {
         amount: 8000,
         timestamp: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 3,
+        accountAgeHours: 72,
       },
       {
         id: "bet-4",
@@ -329,6 +364,7 @@ export class MemStorage implements IStorage {
         amount: 3500,
         timestamp: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 5,
+        accountAgeHours: 120,
       },
       {
         id: "bet-5",
@@ -343,6 +379,7 @@ export class MemStorage implements IStorage {
         amount: 12000,
         timestamp: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 7,
+        accountAgeHours: 168,
       },
       {
         id: "bet-6",
@@ -358,6 +395,7 @@ export class MemStorage implements IStorage {
         amount: 4200,
         timestamp: new Date(now.getTime() - 8 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 15,
+        accountAgeHours: 360,
       },
       {
         id: "bet-7",
@@ -373,6 +411,7 @@ export class MemStorage implements IStorage {
         amount: 1800,
         timestamp: new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 21,
+        accountAgeHours: 504,
       },
       {
         id: "bet-8",
@@ -387,6 +426,38 @@ export class MemStorage implements IStorage {
         amount: 6500,
         timestamp: new Date(now.getTime() - 18 * 60 * 60 * 1000).toISOString(),
         accountAgeDays: 3,
+        accountAgeHours: 72,
+      },
+      {
+        id: "bet-9",
+        platform: "polymarket",
+        userId: "user-7",
+        userAddress: "0xfresh123456789abcdef0123456789abcdef01234",
+        username: "FreshWhale",
+        marketId: "pm-1",
+        marketTitle: "Will Bitcoin reach $150K by end of Q1 2026?",
+        marketSlug: "bitcoin-150k-q1-2026",
+        side: "YES",
+        price: 0.43,
+        amount: 15000,
+        timestamp: new Date(now.getTime() - 30 * 60 * 1000).toISOString(),
+        accountAgeDays: 0,
+        accountAgeHours: 18,
+      },
+      {
+        id: "bet-10",
+        platform: "kalshi",
+        userId: "user-8",
+        userAddress: "ks_user_fresh456",
+        username: "NewbieTrader",
+        marketId: "ks-3",
+        marketTitle: "Will the Chiefs win Super Bowl LX?",
+        side: "NO",
+        price: 0.78,
+        amount: 3200,
+        timestamp: new Date(now.getTime() - 1 * 60 * 60 * 1000).toISOString(),
+        accountAgeDays: 1,
+        accountAgeHours: 36,
       },
     ];
 
@@ -471,6 +542,14 @@ export class MemStorage implements IStorage {
     
     if (filters?.minBetSize !== undefined && filters.minBetSize > 0) {
       bets = bets.filter(b => b.amount >= filters.minBetSize);
+    }
+    
+    // Fresh accounts filter (0-48h)
+    if (filters?.accountAgeHoursMax !== undefined) {
+      bets = bets.filter(b => {
+        const hours = b.accountAgeHours ?? (b.accountAgeDays ? b.accountAgeDays * 24 : null);
+        return hours !== null && hours <= filters.accountAgeHoursMax!;
+      });
     }
     
     if (filters?.sortBy === "timestamp") {

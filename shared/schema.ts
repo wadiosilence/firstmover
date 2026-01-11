@@ -35,9 +35,10 @@ export const trackedUsers = pgTable("tracked_users", {
   username: text("username"),
   accountCreatedAt: text("account_created_at"),
   accountAgeDays: integer("account_age_days"),
+  accountAgeHours: integer("account_age_hours"), // For fresh account filtering (0-48h)
   totalBets: integer("total_bets").default(0),
   totalVolume: real("total_volume").default(0),
-  winRate: real("win_rate"),
+  openPositions: integer("open_positions").default(0), // Replaced win rate with open positions
   isFollowed: boolean("is_followed").default(false),
 });
 
@@ -60,6 +61,7 @@ export const bets = pgTable("bets", {
   amount: real("amount").notNull(),
   timestamp: text("timestamp").notNull(),
   accountAgeDays: integer("account_age_days"),
+  accountAgeHours: integer("account_age_hours"), // For fresh account filtering
 });
 
 export const insertBetSchema = createInsertSchema(bets).omit({ id: true });
@@ -154,6 +156,7 @@ export interface FilterOptions {
   platform: Platform | "all";
   accountAgeMin: number;
   accountAgeMax: number;
+  accountAgeHoursMax?: number; // For fresh accounts filter (0-48h)
   minBetSize: number;
   sortBy: "timestamp" | "amount" | "accountAge";
   sortOrder: "asc" | "desc";

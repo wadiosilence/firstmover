@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { RefreshCw, Filter, X } from "lucide-react";
+import { RefreshCw, Filter, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FilterOptions, Platform } from "@shared/schema";
 
@@ -31,17 +31,39 @@ export function FilterPanel({
     filters.platform !== "all" ||
     filters.accountAgeMin > 1 ||
     filters.accountAgeMax < 28 ||
-    filters.minBetSize > 0;
+    filters.minBetSize > 0 ||
+    filters.accountAgeHoursMax !== undefined;
+    
+  const isFreshAccountsActive = filters.accountAgeHoursMax === 48;
 
   const resetFilters = () => {
     onFiltersChange({
       platform: "all",
       accountAgeMin: 1,
       accountAgeMax: 28,
+      accountAgeHoursMax: undefined,
       minBetSize: 0,
       sortBy: "timestamp",
       sortOrder: "desc",
     });
+  };
+  
+  const toggleFreshAccounts = () => {
+    if (isFreshAccountsActive) {
+      onFiltersChange({
+        ...filters,
+        accountAgeMin: 1,
+        accountAgeMax: 28,
+        accountAgeHoursMax: undefined,
+      });
+    } else {
+      onFiltersChange({
+        ...filters,
+        accountAgeMin: 0,
+        accountAgeMax: 2,
+        accountAgeHoursMax: 48,
+      });
+    }
   };
 
   return (
@@ -69,6 +91,17 @@ export function FilterPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 flex-1">
+        <Button
+          size="sm"
+          variant={isFreshAccountsActive ? "default" : "outline"}
+          onClick={toggleFreshAccounts}
+          className="gap-1.5"
+          data-testid="button-fresh-accounts"
+        >
+          <Zap className="w-3.5 h-3.5" />
+          Fresh (0-48h)
+        </Button>
+        
         <Select
           value={filters.platform}
           onValueChange={(value) =>
@@ -100,6 +133,7 @@ export function FilterPanel({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="0">0 days</SelectItem>
                 <SelectItem value="1">1 day</SelectItem>
                 <SelectItem value="7">7 days</SelectItem>
                 <SelectItem value="14">14 days</SelectItem>

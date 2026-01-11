@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, UserCheck, UserPlus } from "lucide-react";
+import { Search, Users, UserCheck, UserPlus, Zap } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/auth-utils";
@@ -82,6 +82,8 @@ export default function UsersPage() {
 
     if (activeTab === "followed") {
       matches = matches && user.isFollowed === true;
+    } else if (activeTab === "fresh") {
+      matches = matches && (user.accountAgeHours !== null && user.accountAgeHours !== undefined && user.accountAgeHours <= 48);
     } else if (activeTab === "new") {
       matches = matches && (user.accountAgeDays || 0) <= 7;
     }
@@ -130,6 +132,10 @@ export default function UsersPage() {
           <TabsTrigger value="all" className="gap-2" data-testid="tab-all-users">
             <Users className="w-4 h-4" />
             All Users
+          </TabsTrigger>
+          <TabsTrigger value="fresh" className="gap-2" data-testid="tab-fresh-users">
+            <Zap className="w-4 h-4" />
+            Fresh (0-48h)
           </TabsTrigger>
           <TabsTrigger value="followed" className="gap-2" data-testid="tab-followed-users">
             <UserCheck className="w-4 h-4" />

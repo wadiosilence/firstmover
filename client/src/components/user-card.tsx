@@ -2,7 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { UserPlus, UserCheck, TrendingUp, DollarSign, Target, Calendar } from "lucide-react";
+import { UserPlus, UserCheck, TrendingUp, DollarSign, Layers, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TrackedUser } from "@shared/schema";
 
@@ -94,13 +94,13 @@ export function UserCard({ user, onFollow, className }: UserCardProps) {
 
               <div className="flex items-center gap-2">
                 <div className="flex items-center justify-center w-7 h-7 rounded-md bg-muted">
-                  <Target className="w-3.5 h-3.5 text-muted-foreground" />
+                  <Layers className="w-3.5 h-3.5 text-muted-foreground" />
                 </div>
                 <div className="flex flex-col">
                   <span className="font-mono font-medium text-sm">
-                    {user.winRate ? `${(user.winRate * 100).toFixed(0)}%` : "N/A"}
+                    {user.openPositions ?? 0}
                   </span>
-                  <span className="text-xs text-muted-foreground">Win Rate</span>
+                  <span className="text-xs text-muted-foreground">Open Pos.</span>
                 </div>
               </div>
 

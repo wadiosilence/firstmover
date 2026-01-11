@@ -21,14 +21,20 @@ export default function Bets() {
 
   const [activeTab, setActiveTab] = useState("all");
 
-  const queryString = new URLSearchParams({
+  const queryParams: Record<string, string> = {
     platform: filters.platform,
     accountAgeMin: String(filters.accountAgeMin),
     accountAgeMax: String(filters.accountAgeMax),
     minBetSize: String(filters.minBetSize),
     sortBy: filters.sortBy,
     sortOrder: filters.sortOrder,
-  }).toString();
+  };
+  
+  if (filters.accountAgeHoursMax !== undefined) {
+    queryParams.accountAgeHoursMax = String(filters.accountAgeHoursMax);
+  }
+  
+  const queryString = new URLSearchParams(queryParams).toString();
 
   const {
     data: bets,
