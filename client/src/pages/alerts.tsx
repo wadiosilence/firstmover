@@ -24,12 +24,22 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Bell, Plus, Trash2, Clock, DollarSign, TrendingUp, Zap } from "lucide-react";
+import { Bell, Plus, Trash2, Clock, DollarSign, TrendingUp, Zap, History, Loader2 } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/auth-utils";
 import { formatDistanceToNow } from "date-fns";
-import type { AlertWithConditions, AlertNotificationWithDetails, AlertConditionType, AlertComparator } from "@shared/schema";
+import type { AlertWithConditions, AlertNotificationWithDetails, AlertConditionType, AlertComparator, Bet } from "@shared/schema";
+
+interface BacktestResult {
+  matchCount: number;
+  totalBets: number;
+  totalVolume: number;
+  avgBetSize: number;
+  yesBets: number;
+  noBets: number;
+  matchingBets: Bet[];
+}
 
 interface ConditionInput {
   conditionType: AlertConditionType;
@@ -77,12 +87,16 @@ function AlertCard({
   alert, 
   onToggle, 
   onDelete,
-  isToggling
+  onBacktest,
+  isToggling,
+  isBacktesting
 }: { 
   alert: AlertWithConditions; 
   onToggle: () => void;
   onDelete: () => void;
+  onBacktest: () => void;
   isToggling: boolean;
+  isBacktesting: boolean;
 }) {
   return (
     <Card data-testid={`card-alert-${alert.id}`}>
@@ -115,6 +129,19 @@ function AlertCard({
           </div>
           
           <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onBacktest}
+              disabled={isBacktesting}
+              data-testid={`button-backtest-alert-${alert.id}`}
+            >
+              {isBacktesting ? (
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              ) : (
+                <History className="w-4 h-4 text-muted-foreground" />
+              )}
+            </Button>
             <Switch 
               checked={alert.isActive ?? false}
               onCheckedChange={onToggle}
@@ -468,6 +495,9 @@ function CreateAlertDialog({ onCreated }: { onCreated: () => void }) {
 
 export default function Alerts() {
   const [activeTab, setActiveTab] = useState("alerts");
+  const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
+  const [backtestAlertId, setBacktestAlertId] = useState<string | null>(null);
+  const [backtestDialogOpen, setBacktestDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const { data: alerts, isLoading: alertsLoading, refetch: refetchAlerts } = useQuery<AlertWithConditions[]>({
@@ -477,6 +507,40 @@ export default function Alerts() {
   const { data: notifications, isLoading: notificationsLoading } = useQuery<AlertNotificationWithDetails[]>({
     queryKey: ["/api/alert-notifications"],
   });
+
+  const backtestMutation = useMutation({
+    mutationFn: async (alertId: string) => {
+      const response = await apiRequest("POST", `/api/alerts/${alertId}/backtest`);
+      return response.json();
+    },
+    onSuccess: (data: BacktestResult) => {
+      setBacktestResult(data);
+      setBacktestDialogOpen(true);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to backtest alerts",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 1000);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to backtest alert",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleBacktest = (alertId: string) => {
+    setBacktestAlertId(alertId);
+    backtestMutation.mutate(alertId);
+  };
 
   const toggleMutation = useMutation({
     mutationFn: async (alertId: string) => {
@@ -606,7 +670,9 @@ export default function Alerts() {
                     alert={alert}
                     onToggle={() => toggleMutation.mutate(alert.id)}
                     onDelete={() => deleteMutation.mutate(alert.id)}
+                    onBacktest={() => handleBacktest(alert.id)}
                     isToggling={toggleMutation.isPending}
+                    isBacktesting={backtestMutation.isPending && backtestAlertId === alert.id}
                   />
                 ))
               ) : (
@@ -660,6 +726,120 @@ export default function Alerts() {
           </ScrollArea>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={backtestDialogOpen} onOpenChange={setBacktestDialogOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="w-5 h-5" />
+              Backtest Results
+            </DialogTitle>
+            <DialogDescription>
+              Results from testing this alert against historical data
+            </DialogDescription>
+          </DialogHeader>
+          
+          {backtestResult && (
+            <div className="space-y-4 mt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Card>
+                  <CardContent className="p-3">
+                    <div className="text-2xl font-bold font-mono text-primary">
+                      {backtestResult.matchCount}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Matching Bets
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-3">
+                    <div className="text-2xl font-bold font-mono">
+                      {((backtestResult.matchCount / backtestResult.totalBets) * 100).toFixed(1)}%
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Match Rate
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-3">
+                    <div className="text-2xl font-bold font-mono">
+                      ${backtestResult.totalVolume.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Total Volume
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="p-3">
+                    <div className="text-2xl font-bold font-mono">
+                      ${backtestResult.avgBetSize.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Avg Bet Size
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-chart-2" />
+                  <span className="text-sm font-medium">{backtestResult.yesBets} YES</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-chart-4 rotate-180" />
+                  <span className="text-sm font-medium">{backtestResult.noBets} NO</span>
+                </div>
+              </div>
+
+              {backtestResult.matchingBets.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-medium mb-2">Sample Matches</h4>
+                  <ScrollArea className="h-48">
+                    <div className="space-y-2">
+                      {backtestResult.matchingBets.map((bet) => (
+                        <Card key={bet.id}>
+                          <CardContent className="p-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-medium truncate">
+                                  {bet.marketTitle}
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {bet.username} · {bet.platform}
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <Badge variant={bet.side === "YES" ? "default" : "secondary"}>
+                                  {bet.side}
+                                </Badge>
+                                <div className="text-sm font-mono mt-1">
+                                  ${bet.amount.toLocaleString()}
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+              )}
+
+              <Button
+                className="w-full"
+                onClick={() => setBacktestDialogOpen(false)}
+                data-testid="button-close-backtest"
+              >
+                Close
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

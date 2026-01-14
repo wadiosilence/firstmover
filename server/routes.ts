@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import type { FilterOptions, Platform, AlertConditionType, AlertComparator } from "@shared/schema";
+import { FEATURE_ACCESS, type SubscriptionTier } from "@shared/models/auth";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { randomUUID } from "crypto";
 
@@ -264,6 +265,103 @@ export async function registerRoutes(
     }
   });
 
+  // Backtest an alert against historical data
+  app.post("/api/alerts/:id/backtest", isAuthenticated, async (req, res) => {
+    try {
+      const userId = (req.user as { id: string }).id;
+      const alert = await storage.getAlert(req.params.id);
+      
+      if (!alert) {
+        return res.status(404).json({ error: "Alert not found" });
+      }
+      
+      if (alert.userId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      // Get all bets for backtesting
+      const allBets = await storage.getBets({
+        platform: "all",
+        accountAgeMin: 0,
+        accountAgeMax: 365,
+        minBetSize: 0,
+        sortBy: "timestamp",
+        sortOrder: "desc",
+        limit: 1000
+      });
+      
+      // Filter bets that match all conditions
+      const matchingBets = allBets.filter(bet => {
+        return alert.conditions.every(condition => {
+          const { conditionType, comparator, value } = condition;
+          let betValue: number | string;
+          
+          switch (conditionType) {
+            case "platform":
+              betValue = bet.platform;
+              break;
+            case "category":
+              betValue = "";
+              break;
+            case "accountAgeHours":
+              betValue = bet.accountAgeHours ?? (bet.accountAgeDays ?? 0) * 24;
+              break;
+            case "betAmount":
+              betValue = bet.amount;
+              break;
+            case "marketId":
+              betValue = bet.marketId;
+              break;
+            case "userId":
+              betValue = bet.userId;
+              break;
+            default:
+              return true;
+          }
+          
+          const numericValue = Number(value);
+          const numericBetValue = typeof betValue === "number" ? betValue : Number(betValue);
+          
+          switch (comparator) {
+            case "equals":
+              return String(betValue).toLowerCase() === String(value).toLowerCase();
+            case "notEquals":
+              return String(betValue).toLowerCase() !== String(value).toLowerCase();
+            case "lessThan":
+              return numericBetValue < numericValue;
+            case "lessThanOrEqual":
+              return numericBetValue <= numericValue;
+            case "greaterThan":
+              return numericBetValue > numericValue;
+            case "greaterThanOrEqual":
+              return numericBetValue >= numericValue;
+            default:
+              return true;
+          }
+        });
+      });
+      
+      // Calculate stats
+      const totalVolume = matchingBets.reduce((sum, bet) => sum + bet.amount, 0);
+      const avgBetSize = matchingBets.length > 0 ? totalVolume / matchingBets.length : 0;
+      const yesBets = matchingBets.filter(b => b.side === "YES").length;
+      const noBets = matchingBets.filter(b => b.side === "NO").length;
+      
+      res.json({
+        matchCount: matchingBets.length,
+        totalBets: allBets.length,
+        totalVolume,
+        avgBetSize,
+        yesBets,
+        noBets,
+        matchingBets: matchingBets.slice(0, 10), // Return first 10 matches for preview
+      });
+    } catch (error) {
+      console.error("Error backtesting alert:", error);
+      res.status(500).json({ error: "Failed to backtest alert" });
+    }
+  });
+
   // Alert notifications routes
   app.get("/api/alert-notifications", isAuthenticated, async (req, res) => {
     try {
@@ -315,6 +413,27 @@ export async function registerRoutes(
     }
   });
   
+  // Subscription/feature access route
+  app.get("/api/subscription", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as { id: string };
+      const userInfo = await storage.getUser(user.id);
+      
+      const tier: SubscriptionTier = (userInfo?.subscriptionTier as SubscriptionTier) || "free";
+      const features = FEATURE_ACCESS[tier];
+      
+      res.json({
+        tier,
+        features,
+        referralCode: userInfo?.referralCode || null,
+        expiresAt: userInfo?.subscriptionExpiresAt || null,
+      });
+    } catch (error) {
+      console.error("Error fetching subscription:", error);
+      res.status(500).json({ error: "Failed to fetch subscription" });
+    }
+  });
+
   // Wallet cluster routes
   app.get("/api/clusters", async (req, res) => {
     try {

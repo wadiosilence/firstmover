@@ -13,6 +13,7 @@ import Bets from "@/pages/bets";
 import Markets from "@/pages/markets";
 import UsersPage from "@/pages/users";
 import Alerts from "@/pages/alerts";
+import Clusters from "@/pages/clusters";
 import Settings from "@/pages/settings";
 import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/markets" component={Markets} />
       <Route path="/users" component={UsersPage} />
       <Route path="/alerts" component={Alerts} />
+      <Route path="/clusters" component={Clusters} />
       <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>

@@ -19,6 +19,7 @@ import {
   Settings,
   Bell,
   Zap,
+  Network,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -42,6 +43,11 @@ const mainNavItems = [
     title: "New Users",
     url: "/users",
     icon: Users,
+  },
+  {
+    title: "Clusters",
+    url: "/clusters",
+    icon: Network,
   },
 ];
 
