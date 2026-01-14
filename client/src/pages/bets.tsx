@@ -6,8 +6,10 @@ import { FilterPanel } from "@/components/filter-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Activity, TrendingUp, DollarSign, Zap, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Activity, TrendingUp, DollarSign, Zap, Sparkles, Download } from "lucide-react";
 import type { Bet, FilterOptions } from "@shared/schema";
+import { format } from "date-fns";
 
 export default function Bets() {
   const [filters, setFilters] = useState<FilterOptions>({
@@ -61,15 +63,81 @@ export default function Bets() {
     refetch();
   };
 
+  const handleExportCSV = () => {
+    if (!filteredBets || filteredBets.length === 0) return;
+
+    const headers = [
+      "ID",
+      "Username",
+      "Platform",
+      "Market",
+      "Side",
+      "Amount (USD)",
+      "Price",
+      "Account Age (Days)",
+      "Account Age (Hours)",
+      "First Bet",
+      "Cluster ID",
+      "Timestamp",
+    ];
+
+    const rows = filteredBets.map((bet) => [
+      bet.id,
+      bet.username,
+      bet.platform,
+      bet.marketTitle,
+      bet.side,
+      bet.amount.toFixed(2),
+      bet.price.toFixed(2),
+      bet.accountAgeDays ?? "",
+      bet.accountAgeHours ?? "",
+      bet.isFirstBet ? "Yes" : "No",
+      bet.clusterId ?? "",
+      format(new Date(bet.timestamp), "yyyy-MM-dd HH:mm:ss"),
+    ]);
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map((row) =>
+        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+      ),
+    ].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute(
+      "download",
+      `marketpulse-bets-${format(new Date(), "yyyy-MM-dd-HHmmss")}.csv`
+    );
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="flex flex-col gap-6 p-4 md:p-6" data-testid="page-bets">
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Bet Feed</h1>
-          <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-chart-2/10 text-chart-2 text-xs font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-chart-2 animate-pulse" />
-            Live
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">Bet Feed</h1>
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-chart-2/10 text-chart-2 text-xs font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-chart-2 animate-pulse" />
+              Live
+            </div>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCSV}
+            disabled={!filteredBets || filteredBets.length === 0}
+            data-testid="button-export-csv"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Export CSV
+          </Button>
         </div>
         <p className="text-sm text-muted-foreground">
           Real-time betting activity from new accounts (1-4 weeks old)
