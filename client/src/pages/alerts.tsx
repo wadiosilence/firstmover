@@ -30,6 +30,9 @@ import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/auth-utils";
 import { formatDistanceToNow } from "date-fns";
 import type { AlertWithConditions, AlertNotificationWithDetails, AlertConditionType, AlertComparator, Bet } from "@shared/schema";
+import { ProBadge } from "@/components/pro-badge";
+import { UpgradePrompt } from "@/components/upgrade-prompt";
+import { useSubscription } from "@/hooks/use-subscription";
 
 interface BacktestResult {
   matchCount: number;
@@ -89,7 +92,9 @@ function AlertCard({
   onDelete,
   onBacktest,
   isToggling,
-  isBacktesting
+  isBacktesting,
+  isPro,
+  onShowBacktestUpgrade,
 }: { 
   alert: AlertWithConditions; 
   onToggle: () => void;
@@ -97,7 +102,19 @@ function AlertCard({
   onBacktest: () => void;
   isToggling: boolean;
   isBacktesting: boolean;
+  isPro: boolean;
+  onShowBacktestUpgrade: () => void;
 }) {
+  const { features } = useSubscription();
+  
+  const handleBacktest = () => {
+    if (!features.alertBacktesting) {
+      onShowBacktestUpgrade();
+      return;
+    }
+    onBacktest();
+  };
+
   return (
     <Card data-testid={`card-alert-${alert.id}`}>
       <CardContent className="p-4">
@@ -132,14 +149,22 @@ function AlertCard({
             <Button
               variant="ghost"
               size="icon"
-              onClick={onBacktest}
+              onClick={handleBacktest}
               disabled={isBacktesting}
+              className="relative"
               data-testid={`button-backtest-alert-${alert.id}`}
             >
               {isBacktesting ? (
                 <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
               ) : (
-                <History className="w-4 h-4 text-muted-foreground" />
+                <>
+                  <History className="w-4 h-4 text-muted-foreground" />
+                  {!isPro && (
+                    <span className="absolute -top-1 -right-1">
+                      <ProBadge />
+                    </span>
+                  )}
+                </>
               )}
             </Button>
             <Switch 
@@ -215,7 +240,19 @@ function NotificationCard({
   );
 }
 
-function CreateAlertDialog({ onCreated }: { onCreated: () => void }) {
+function CreateAlertDialog({ 
+  onCreated, 
+  currentAlertCount,
+  maxAlerts,
+  isPro,
+  onShowUpgrade,
+}: { 
+  onCreated: () => void;
+  currentAlertCount: number;
+  maxAlerts: number;
+  isPro: boolean;
+  onShowUpgrade: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -223,6 +260,8 @@ function CreateAlertDialog({ onCreated }: { onCreated: () => void }) {
     { conditionType: "accountAgeHours", comparator: "lessThanOrEqual", value: "48" }
   ]);
   const { toast } = useToast();
+  
+  const isAtLimit = !isPro && currentAlertCount >= maxAlerts;
 
   const createMutation = useMutation({
     mutationFn: async (data: { name: string; description: string; conditions: ConditionInput[] }) => {
@@ -306,15 +345,34 @@ function CreateAlertDialog({ onCreated }: { onCreated: () => void }) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || conditions.length === 0) return;
+    
+    if (isAtLimit) {
+      onShowUpgrade();
+      return;
+    }
+    
     createMutation.mutate({ name, description, conditions });
   };
 
+  const handleOpenChange = (isOpen: boolean) => {
+    if (isOpen && isAtLimit) {
+      onShowUpgrade();
+      return;
+    }
+    setOpen(isOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button data-testid="button-create-alert">
           <Plus className="w-4 h-4 mr-2" />
           Create Alert
+          {!isPro && (
+            <span className="ml-2 text-xs text-muted-foreground">
+              ({currentAlertCount}/{maxAlerts})
+            </span>
+          )}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -494,10 +552,13 @@ function CreateAlertDialog({ onCreated }: { onCreated: () => void }) {
 }
 
 export default function Alerts() {
+  const { isPro, features, isReady } = useSubscription();
   const [activeTab, setActiveTab] = useState("alerts");
   const [backtestResult, setBacktestResult] = useState<BacktestResult | null>(null);
   const [backtestAlertId, setBacktestAlertId] = useState<string | null>(null);
   const [backtestDialogOpen, setBacktestDialogOpen] = useState(false);
+  const [showBacktestUpgrade, setShowBacktestUpgrade] = useState(false);
+  const [showAlertsLimitUpgrade, setShowAlertsLimitUpgrade] = useState(false);
   const { toast } = useToast();
 
   const { data: alerts, isLoading: alertsLoading, refetch: refetchAlerts } = useQuery<AlertWithConditions[]>({
@@ -630,7 +691,13 @@ export default function Alerts() {
           </p>
         </div>
         
-        <CreateAlertDialog onCreated={() => refetchAlerts()} />
+        <CreateAlertDialog 
+          onCreated={() => refetchAlerts()}
+          currentAlertCount={alerts?.length || 0}
+          maxAlerts={features.maxAlerts}
+          isPro={isPro}
+          onShowUpgrade={() => setShowAlertsLimitUpgrade(true)}
+        />
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -673,6 +740,8 @@ export default function Alerts() {
                     onBacktest={() => handleBacktest(alert.id)}
                     isToggling={toggleMutation.isPending}
                     isBacktesting={backtestMutation.isPending && backtestAlertId === alert.id}
+                    isPro={isPro}
+                    onShowBacktestUpgrade={() => setShowBacktestUpgrade(true)}
                   />
                 ))
               ) : (
@@ -840,6 +909,17 @@ export default function Alerts() {
           )}
         </DialogContent>
       </Dialog>
+
+      <UpgradePrompt
+        feature="alertBacktesting"
+        open={showBacktestUpgrade}
+        onOpenChange={setShowBacktestUpgrade}
+      />
+      <UpgradePrompt
+        feature="unlimitedAlerts"
+        open={showAlertsLimitUpgrade}
+        onOpenChange={setShowAlertsLimitUpgrade}
+      />
     </div>
   );
 }

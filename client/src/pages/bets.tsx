@@ -10,8 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Activity, TrendingUp, DollarSign, Zap, Sparkles, Download } from "lucide-react";
 import type { Bet, FilterOptions } from "@shared/schema";
 import { format } from "date-fns";
+import { ProBadge } from "@/components/pro-badge";
+import { UpgradePrompt } from "@/components/upgrade-prompt";
+import { useSubscription } from "@/hooks/use-subscription";
 
 export default function Bets() {
+  const { isPro, features, isReady } = useSubscription();
+  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
+
   const [filters, setFilters] = useState<FilterOptions>({
     platform: "all",
     accountAgeMin: 1,
@@ -64,6 +70,10 @@ export default function Bets() {
   };
 
   const handleExportCSV = () => {
+    if (isReady && !features.csvExport) {
+      setShowUpgradePrompt(true);
+      return;
+    }
     if (!filteredBets || filteredBets.length === 0) return;
 
     const headers = [
@@ -137,7 +147,13 @@ export default function Bets() {
           >
             <Download className="w-4 h-4 mr-2" />
             Export CSV
+            {isReady && !isPro && <ProBadge className="ml-2" />}
           </Button>
+          <UpgradePrompt
+            feature="csvExport"
+            open={showUpgradePrompt}
+            onOpenChange={setShowUpgradePrompt}
+          />
         </div>
         <p className="text-sm text-muted-foreground">
           Real-time betting activity from new accounts (1-4 weeks old)

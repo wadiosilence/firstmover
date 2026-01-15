@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,6 +12,9 @@ import { Slider } from "@/components/ui/slider";
 import { RefreshCw, Filter, X, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FilterOptions, Platform } from "@shared/schema";
+import { ProBadge } from "@/components/pro-badge";
+import { UpgradePrompt } from "@/components/upgrade-prompt";
+import { useSubscription } from "@/hooks/use-subscription";
 
 interface FilterPanelProps {
   filters: FilterOptions;
@@ -27,6 +31,9 @@ export function FilterPanel({
   isRefreshing,
   className,
 }: FilterPanelProps) {
+  const { isPro, isReady, features } = useSubscription();
+  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
+
   const hasActiveFilters =
     filters.platform !== "all" ||
     filters.accountAgeMin > 1 ||
@@ -49,6 +56,10 @@ export function FilterPanel({
   };
   
   const toggleFreshAccounts = () => {
+    if (isReady && !isPro) {
+      setShowUpgradePrompt(true);
+      return;
+    }
     if (isFreshAccountsActive) {
       onFiltersChange({
         ...filters,
@@ -91,16 +102,24 @@ export function FilterPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 flex-1">
-        <Button
-          size="sm"
-          variant={isFreshAccountsActive ? "default" : "outline"}
-          onClick={toggleFreshAccounts}
-          className="gap-1.5"
-          data-testid="button-fresh-accounts"
-        >
-          <Zap className="w-3.5 h-3.5" />
-          Fresh (0-48h)
-        </Button>
+        <div className="relative">
+          <Button
+            size="sm"
+            variant={isFreshAccountsActive ? "default" : "outline"}
+            onClick={toggleFreshAccounts}
+            className="gap-1.5"
+            data-testid="button-fresh-accounts"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            Fresh (0-48h)
+            {isReady && !isPro && <ProBadge className="ml-1" />}
+          </Button>
+        </div>
+        <UpgradePrompt
+          feature="freshAccounts"
+          open={showUpgradePrompt}
+          onOpenChange={setShowUpgradePrompt}
+        />
         
         <Select
           value={filters.platform}

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,8 +16,11 @@ import {
   CircleDollarSign,
   ChevronRight,
   X,
+  Crown,
+  Lock,
 } from "lucide-react";
 import type { WalletClusterWithMembers, TrackedUser } from "@shared/schema";
+import { useSubscription } from "@/hooks/use-subscription";
 
 function ClusterNode({
   cluster,
@@ -186,7 +190,54 @@ function ClusterDetails({
   );
 }
 
+function ProUpgradeOverlay() {
+  return (
+    <div 
+      className="absolute inset-0 z-20 flex items-center justify-center bg-background/80 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upgrade-overlay-title"
+    >
+      <div 
+        className="flex flex-col items-center gap-4 p-8 text-center max-w-md"
+        tabIndex={-1}
+      >
+        <div className="p-4 rounded-full bg-gradient-to-br from-amber-500/20 to-orange-500/20">
+          <Lock className="w-8 h-8 text-amber-500" aria-hidden="true" />
+        </div>
+        <h3 id="upgrade-overlay-title" className="text-xl font-semibold">Wallet Clustering is a Pro Feature</h3>
+        <p className="text-muted-foreground">
+          Visualize linked wallets and detect coordinated betting patterns. Identify when multiple accounts are controlled by the same entity.
+        </p>
+        <div className="p-4 rounded-lg bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/20 w-full">
+          <div className="flex items-center gap-2 mb-2">
+            <Crown className="w-5 h-5 text-amber-500" aria-hidden="true" />
+            <span className="font-semibold">MarketPulse Pro includes:</span>
+          </div>
+          <ul className="text-sm text-muted-foreground space-y-1 text-left">
+            <li>Wallet clustering visualization</li>
+            <li>Fresh accounts filter (0-48h)</li>
+            <li>Unlimited alerts & CSV export</li>
+            <li>Alert backtesting</li>
+          </ul>
+        </div>
+        <Button
+          asChild
+          className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
+          data-testid="button-upgrade-clusters"
+        >
+          <Link href="/upgrade">
+            <Crown className="w-4 h-4 mr-2" />
+            Upgrade to Pro
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export default function Clusters() {
+  const { isPro, features, isReady } = useSubscription();
   const [selectedClusterId, setSelectedClusterId] = useState<string | null>(null);
 
   const { data: clusters, isLoading } = useQuery<WalletClusterWithMembers[]>({
@@ -318,12 +369,13 @@ export default function Clusters() {
       </div>
 
       <Card className="relative overflow-hidden">
+        {isReady && !features.clusterVisualization && <ProUpgradeOverlay />}
         <CardHeader className="pb-2">
           <CardTitle className="text-base">Cluster Graph</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div
-            className="relative w-full h-[500px] bg-muted/20"
+            className={`relative w-full h-[500px] bg-muted/20 ${isReady && !features.clusterVisualization ? "blur-sm pointer-events-none" : ""}`}
             data-testid="cluster-graph-container"
           >
             {clusters && clusters.length > 0 ? (

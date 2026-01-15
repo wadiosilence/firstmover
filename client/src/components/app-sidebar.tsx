@@ -22,32 +22,40 @@ import {
   Network,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ProBadge } from "@/components/pro-badge";
+import { useSubscription } from "@/hooks/use-subscription";
 
 const mainNavItems = [
   {
     title: "Dashboard",
     url: "/",
     icon: LayoutDashboard,
+    isPro: false,
   },
   {
     title: "Bet Feed",
     url: "/bets",
     icon: Activity,
+    isPro: false,
+    badge: "Live",
   },
   {
     title: "Markets",
     url: "/markets",
     icon: TrendingUp,
+    isPro: false,
   },
   {
     title: "New Users",
     url: "/users",
     icon: Users,
+    isPro: false,
   },
   {
     title: "Clusters",
     url: "/clusters",
     icon: Network,
+    isPro: true,
   },
 ];
 
@@ -66,6 +74,7 @@ const secondaryNavItems = [
 
 export function AppSidebar() {
   const [location] = useLocation();
+  const { isPro, isReady } = useSubscription();
 
   return (
     <Sidebar>
@@ -100,10 +109,13 @@ export function AppSidebar() {
                       <Link href={item.url} data-testid={`link-nav-${item.title.toLowerCase().replace(" ", "-")}`}>
                         <item.icon className="w-4 h-4" />
                         <span>{item.title}</span>
-                        {item.title === "Bet Feed" && (
+                        {item.badge && (
                           <Badge variant="secondary" className="ml-auto text-xs">
-                            Live
+                            {item.badge}
                           </Badge>
+                        )}
+                        {item.isPro && isReady && !isPro && (
+                          <ProBadge className="ml-auto" />
                         )}
                       </Link>
                     </SidebarMenuButton>
