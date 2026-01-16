@@ -55,6 +55,32 @@ The frontend follows a page-based structure with shared components:
 - **First Bet Tracking**: Track and display first bets with "First Bet" badge, dedicated tab in Bet Feed
 - **Wallet Clustering**: Identify linked accounts via behavioral patterns (shared markets, similar timing, similar amounts)
 
+### Subscription & Payment System
+- **Subscription Tiers**: Free and Pro ($29/mo) tiers with feature gating
+- **Feature Gating**: Soft-gating approach that shows users what they're missing with upgrade prompts
+- **Gated Features (Pro)**:
+  - Fresh Accounts Filter (0-48h)
+  - CSV Export
+  - Wallet Cluster Visualization
+  - Alert Backtesting
+  - Email Notifications
+  - API Access
+  - Up to 50 alerts (vs 3 for free)
+- **Payment Backend**: Stripe integration ready (requires STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET)
+- **Payment Routes**:
+  - GET /api/subscription - Current subscription info
+  - GET /api/subscription/plans - Available plans
+  - GET /api/subscription/status - Check if Stripe is configured
+  - POST /api/subscription/checkout - Create Stripe checkout session
+  - POST /api/subscription/cancel - Cancel subscription
+  - POST /api/subscription/reactivate - Reactivate subscription
+  - POST /api/webhooks/stripe - Stripe webhook handler
+
+### Remaining TODO
+- **Email Notifications**: Requires Resend integration setup
+- **Referral Code System**: Affiliate monetization with unique codes
+- **API Access**: Build public API endpoints for Pro users
+
 ### Key Design Patterns
 - Shared schema between frontend and backend (`shared/schema.ts`)
 - Path aliases: `@/` for client source, `@shared/` for shared code

@@ -427,10 +427,157 @@ export async function registerRoutes(
         features,
         referralCode: userInfo?.referralCode || null,
         expiresAt: userInfo?.subscriptionExpiresAt || null,
+        status: userInfo?.subscriptionStatus || null,
+        stripeCustomerId: userInfo?.stripeCustomerId || null,
+        stripeSubscriptionId: userInfo?.stripeSubscriptionId || null,
       });
     } catch (error) {
       console.error("Error fetching subscription:", error);
       res.status(500).json({ error: "Failed to fetch subscription" });
+    }
+  });
+
+  // Payment routes - Stripe integration
+  app.get("/api/subscription/plans", async (req, res) => {
+    try {
+      const { SUBSCRIPTION_PLANS } = await import("@shared/models/subscription");
+      res.json(SUBSCRIPTION_PLANS);
+    } catch (error) {
+      console.error("Error fetching subscription plans:", error);
+      res.status(500).json({ error: "Failed to fetch subscription plans" });
+    }
+  });
+
+  app.post("/api/subscription/checkout", isAuthenticated, async (req, res) => {
+    try {
+      const { isStripeConfigured, createCheckoutSession } = await import("./services/payment");
+      
+      if (!isStripeConfigured()) {
+        return res.status(503).json({ 
+          error: "Payment processing is not configured",
+          message: "Please contact support to set up payment processing" 
+        });
+      }
+
+      const userId = (req.user as { id: string }).id;
+      const userInfo = await storage.getUser(userId);
+      
+      if (!userInfo) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      const { planId, billingInterval, successUrl, cancelUrl } = req.body;
+
+      if (!planId || !billingInterval) {
+        return res.status(400).json({ error: "Missing required fields: planId and billingInterval" });
+      }
+
+      const result = await createCheckoutSession(userInfo, {
+        planId,
+        billingInterval,
+        successUrl: successUrl || `${req.headers.origin}/settings?checkout=success`,
+        cancelUrl: cancelUrl || `${req.headers.origin}/upgrade?checkout=cancelled`,
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error creating checkout session:", error);
+      res.status(500).json({ error: "Failed to create checkout session" });
+    }
+  });
+
+  app.post("/api/subscription/cancel", isAuthenticated, async (req, res) => {
+    try {
+      const { isStripeConfigured, cancelSubscription } = await import("./services/payment");
+      
+      if (!isStripeConfigured()) {
+        return res.status(503).json({ error: "Payment processing is not configured" });
+      }
+
+      const userId = (req.user as { id: string }).id;
+      const userInfo = await storage.getUser(userId);
+      
+      if (!userInfo) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      if (!userInfo.stripeSubscriptionId) {
+        return res.status(400).json({ error: "No active subscription to cancel" });
+      }
+
+      const result = await cancelSubscription(userInfo);
+      res.json(result);
+    } catch (error) {
+      console.error("Error canceling subscription:", error);
+      res.status(500).json({ error: "Failed to cancel subscription" });
+    }
+  });
+
+  app.post("/api/subscription/reactivate", isAuthenticated, async (req, res) => {
+    try {
+      const { isStripeConfigured, reactivateSubscription } = await import("./services/payment");
+      
+      if (!isStripeConfigured()) {
+        return res.status(503).json({ error: "Payment processing is not configured" });
+      }
+
+      const userId = (req.user as { id: string }).id;
+      const userInfo = await storage.getUser(userId);
+      
+      if (!userInfo) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      if (!userInfo.stripeSubscriptionId) {
+        return res.status(400).json({ error: "No subscription to reactivate" });
+      }
+
+      const result = await reactivateSubscription(userInfo);
+      res.json({ success: result });
+    } catch (error) {
+      console.error("Error reactivating subscription:", error);
+      res.status(500).json({ error: "Failed to reactivate subscription" });
+    }
+  });
+
+  app.get("/api/subscription/status", isAuthenticated, async (req, res) => {
+    try {
+      const { isStripeConfigured } = await import("./services/payment");
+      
+      res.json({
+        stripeConfigured: isStripeConfigured(),
+        webhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+      });
+    } catch (error) {
+      console.error("Error checking payment status:", error);
+      res.status(500).json({ error: "Failed to check payment status" });
+    }
+  });
+
+  // Stripe webhook endpoint (must use raw body)
+  app.post("/api/webhooks/stripe", async (req, res) => {
+    try {
+      const { handleWebhookEvent } = await import("./services/payment");
+      
+      const signature = req.headers["stripe-signature"] as string;
+      
+      if (!signature) {
+        return res.status(400).json({ error: "Missing Stripe signature" });
+      }
+
+      // Note: Express body-parser needs to be configured to preserve raw body for webhooks
+      const rawBody = (req as any).rawBody || JSON.stringify(req.body);
+      
+      const result = await handleWebhookEvent(rawBody, signature);
+      
+      if (!result.received) {
+        return res.status(400).json({ error: result.error });
+      }
+
+      res.json({ received: true, type: result.type });
+    } catch (error) {
+      console.error("Error processing webhook:", error);
+      res.status(500).json({ error: "Failed to process webhook" });
     }
   });
 

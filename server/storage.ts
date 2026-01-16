@@ -22,6 +22,7 @@ import { randomUUID } from "crypto";
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   
   getMarkets(filters?: { platform?: Platform | "all"; category?: string; sortBy?: string; limit?: number }): Promise<Market[]>;
@@ -574,6 +575,12 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getUserByStripeCustomerId(stripeCustomerId: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.stripeCustomerId === stripeCustomerId,
+    );
+  }
+
   async upsertUser(upsertUser: UpsertUser): Promise<User> {
     const id = upsertUser.id || randomUUID();
     const existing = this.users.get(id);
@@ -583,6 +590,13 @@ export class MemStorage implements IStorage {
       firstName: upsertUser.firstName ?? existing?.firstName ?? null,
       lastName: upsertUser.lastName ?? existing?.lastName ?? null,
       profileImageUrl: upsertUser.profileImageUrl ?? existing?.profileImageUrl ?? null,
+      subscriptionTier: upsertUser.subscriptionTier ?? existing?.subscriptionTier ?? "free",
+      subscriptionExpiresAt: upsertUser.subscriptionExpiresAt ?? existing?.subscriptionExpiresAt ?? null,
+      subscriptionStatus: upsertUser.subscriptionStatus ?? existing?.subscriptionStatus ?? null,
+      stripeCustomerId: upsertUser.stripeCustomerId ?? existing?.stripeCustomerId ?? null,
+      stripeSubscriptionId: upsertUser.stripeSubscriptionId ?? existing?.stripeSubscriptionId ?? null,
+      referralCode: upsertUser.referralCode ?? existing?.referralCode ?? null,
+      referredBy: upsertUser.referredBy ?? existing?.referredBy ?? null,
       createdAt: existing?.createdAt ?? new Date(),
       updatedAt: new Date()
     };

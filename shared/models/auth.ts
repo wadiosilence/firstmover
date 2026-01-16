@@ -16,6 +16,9 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)]
 );
 
+// Subscription status type
+export type SubscriptionStatus = "active" | "past_due" | "canceled" | "unpaid" | "trialing" | "incomplete" | "incomplete_expired" | "paused" | null;
+
 // User storage table.
 // (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
 export const users = pgTable("users", {
@@ -26,6 +29,9 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   subscriptionTier: varchar("subscription_tier").$type<SubscriptionTier>().default("free"),
   subscriptionExpiresAt: timestamp("subscription_expires_at"),
+  subscriptionStatus: varchar("subscription_status").$type<SubscriptionStatus>(),
+  stripeCustomerId: varchar("stripe_customer_id"),
+  stripeSubscriptionId: varchar("stripe_subscription_id"),
   referralCode: varchar("referral_code"),
   referredBy: varchar("referred_by"),
   createdAt: timestamp("created_at").defaultNow(),
