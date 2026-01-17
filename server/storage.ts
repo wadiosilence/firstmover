@@ -17,7 +17,26 @@ import type {
   WalletCluster, InsertWalletCluster,
   WalletClusterWithMembers
 } from "@shared/schema";
+import type { AuditLog, InsertAuditLog, UserRole} from "@shared/models/auth";
 import { randomUUID } from "crypto";
+
+export interface AdminMetrics {
+  totalUsers: number;
+  proUsers: number;
+  freeUsers: number;
+  giftedUsers: number;
+  totalBets: number;
+  totalVolume: number;
+  recentSignups: number;
+  activeAlerts: number;
+}
+
+export interface UserListResult {
+  users: User[];
+  total: number;
+  page: number;
+  limit: number;
+}
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -60,6 +79,15 @@ export interface IStorage {
   getWalletClusters(): Promise<WalletClusterWithMembers[]>;
   getWalletCluster(id: string): Promise<WalletClusterWithMembers | undefined>;
   upsertWalletCluster(cluster: InsertWalletCluster & { id: string }): Promise<WalletCluster>;
+  
+  // Admin methods
+  getAllUsers(filters?: { search?: string; role?: string; tier?: string; page?: number; limit?: number }): Promise<UserListResult>;
+  giftProToUser(userId: string, gift: { giftedBy: string; giftExpiresAt: Date | null; giftNotes?: string }): Promise<User>;
+  revokeGiftFromUser(userId: string): Promise<User>;
+  updateUserRole(userId: string, role: UserRole): Promise<User>;
+  getAdminMetrics(): Promise<AdminMetrics>;
+  createAuditLog(log: Omit<InsertAuditLog, 'id' | 'createdAt'>): Promise<AuditLog>;
+  getAuditLogs(filters?: { page?: number; limit?: number; action?: string; adminId?: string }): Promise<{ logs: AuditLog[]; total: number }>;
 }
 
 export class MemStorage implements IStorage {
@@ -72,6 +100,7 @@ export class MemStorage implements IStorage {
   private alertConditions: Map<string, AlertCondition>;
   private alertNotifications: Map<string, AlertNotification>;
   private walletClusters: Map<string, WalletCluster>;
+  private auditLogs: Map<string, AuditLog>;
 
   constructor() {
     this.users = new Map();
@@ -83,6 +112,7 @@ export class MemStorage implements IStorage {
     this.alertConditions = new Map();
     this.alertNotifications = new Map();
     this.walletClusters = new Map();
+    this.auditLogs = new Map();
     
     this.seedData();
   }
@@ -590,11 +620,17 @@ export class MemStorage implements IStorage {
       firstName: upsertUser.firstName ?? existing?.firstName ?? null,
       lastName: upsertUser.lastName ?? existing?.lastName ?? null,
       profileImageUrl: upsertUser.profileImageUrl ?? existing?.profileImageUrl ?? null,
+      role: upsertUser.role ?? existing?.role ?? "user",
       subscriptionTier: upsertUser.subscriptionTier ?? existing?.subscriptionTier ?? "free",
       subscriptionExpiresAt: upsertUser.subscriptionExpiresAt ?? existing?.subscriptionExpiresAt ?? null,
       subscriptionStatus: upsertUser.subscriptionStatus ?? existing?.subscriptionStatus ?? null,
       stripeCustomerId: upsertUser.stripeCustomerId ?? existing?.stripeCustomerId ?? null,
       stripeSubscriptionId: upsertUser.stripeSubscriptionId ?? existing?.stripeSubscriptionId ?? null,
+      isGifted: upsertUser.isGifted ?? existing?.isGifted ?? false,
+      giftedBy: upsertUser.giftedBy ?? existing?.giftedBy ?? null,
+      giftedAt: upsertUser.giftedAt ?? existing?.giftedAt ?? null,
+      giftExpiresAt: upsertUser.giftExpiresAt ?? existing?.giftExpiresAt ?? null,
+      giftNotes: upsertUser.giftNotes ?? existing?.giftNotes ?? null,
       referralCode: upsertUser.referralCode ?? existing?.referralCode ?? null,
       referredBy: upsertUser.referredBy ?? existing?.referredBy ?? null,
       createdAt: existing?.createdAt ?? new Date(),
@@ -935,7 +971,8 @@ export class MemStorage implements IStorage {
   
   async upsertWalletCluster(cluster: InsertWalletCluster & { id: string }): Promise<WalletCluster> {
     const newCluster: WalletCluster = {
-      ...cluster,
+      id: cluster.id,
+      name: cluster.name ?? null,
       memberCount: cluster.memberCount ?? 0,
       totalVolume: cluster.totalVolume ?? 0,
       confidenceScore: cluster.confidenceScore ?? 0,
@@ -946,6 +983,163 @@ export class MemStorage implements IStorage {
     };
     this.walletClusters.set(cluster.id, newCluster);
     return newCluster;
+  }
+  
+  // Admin methods
+  async getAllUsers(filters?: { search?: string; role?: string; tier?: string; page?: number; limit?: number }): Promise<UserListResult> {
+    let users = Array.from(this.users.values());
+    
+    if (filters?.search) {
+      const searchLower = filters.search.toLowerCase();
+      users = users.filter(u => 
+        u.email?.toLowerCase().includes(searchLower) ||
+        u.firstName?.toLowerCase().includes(searchLower) ||
+        u.lastName?.toLowerCase().includes(searchLower)
+      );
+    }
+    
+    if (filters?.role) {
+      users = users.filter(u => u.role === filters.role);
+    }
+    
+    if (filters?.tier) {
+      users = users.filter(u => u.subscriptionTier === filters.tier);
+    }
+    
+    users.sort((a, b) => {
+      const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return bTime - aTime;
+    });
+    
+    const total = users.length;
+    const page = filters?.page || 1;
+    const limit = filters?.limit || 20;
+    const start = (page - 1) * limit;
+    const paginatedUsers = users.slice(start, start + limit);
+    
+    return { users: paginatedUsers, total, page, limit };
+  }
+  
+  async giftProToUser(userId: string, gift: { giftedBy: string; giftExpiresAt: Date | null; giftNotes?: string }): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    
+    const updatedUser: User = {
+      ...user,
+      subscriptionTier: "pro",
+      isGifted: true,
+      giftedBy: gift.giftedBy,
+      giftedAt: new Date(),
+      giftExpiresAt: gift.giftExpiresAt,
+      giftNotes: gift.giftNotes || null,
+      updatedAt: new Date()
+    };
+    
+    this.users.set(userId, updatedUser);
+    return updatedUser;
+  }
+  
+  async revokeGiftFromUser(userId: string): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    
+    const updatedUser: User = {
+      ...user,
+      subscriptionTier: "free",
+      isGifted: false,
+      giftedBy: null,
+      giftedAt: null,
+      giftExpiresAt: null,
+      giftNotes: null,
+      updatedAt: new Date()
+    };
+    
+    this.users.set(userId, updatedUser);
+    return updatedUser;
+  }
+  
+  async updateUserRole(userId: string, role: UserRole): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    
+    const updatedUser: User = {
+      ...user,
+      role,
+      updatedAt: new Date()
+    };
+    
+    this.users.set(userId, updatedUser);
+    return updatedUser;
+  }
+  
+  async getAdminMetrics(): Promise<AdminMetrics> {
+    const users = Array.from(this.users.values());
+    const bets = Array.from(this.bets.values());
+    const alerts = Array.from(this.alerts.values());
+    
+    const now = new Date();
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    
+    return {
+      totalUsers: users.length,
+      proUsers: users.filter(u => u.subscriptionTier === "pro").length,
+      freeUsers: users.filter(u => u.subscriptionTier === "free" || !u.subscriptionTier).length,
+      giftedUsers: users.filter(u => u.isGifted).length,
+      totalBets: bets.length,
+      totalVolume: bets.reduce((sum, b) => sum + b.amount, 0),
+      recentSignups: users.filter(u => u.createdAt && new Date(u.createdAt) >= weekAgo).length,
+      activeAlerts: alerts.filter(a => a.isActive).length
+    };
+  }
+  
+  async createAuditLog(log: Omit<InsertAuditLog, 'id' | 'createdAt'>): Promise<AuditLog> {
+    const id = randomUUID();
+    const newLog: AuditLog = {
+      id,
+      adminId: log.adminId,
+      adminEmail: log.adminEmail || null,
+      action: log.action,
+      targetUserId: log.targetUserId || null,
+      targetUserEmail: log.targetUserEmail || null,
+      details: log.details || null,
+      ipAddress: log.ipAddress || null,
+      createdAt: new Date()
+    };
+    this.auditLogs.set(id, newLog);
+    return newLog;
+  }
+  
+  async getAuditLogs(filters?: { page?: number; limit?: number; action?: string; adminId?: string }): Promise<{ logs: AuditLog[]; total: number }> {
+    let logs = Array.from(this.auditLogs.values());
+    
+    if (filters?.action) {
+      logs = logs.filter(l => l.action === filters.action);
+    }
+    
+    if (filters?.adminId) {
+      logs = logs.filter(l => l.adminId === filters.adminId);
+    }
+    
+    logs.sort((a, b) => {
+      const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return bTime - aTime;
+    });
+    
+    const total = logs.length;
+    const page = filters?.page || 1;
+    const limit = filters?.limit || 50;
+    const start = (page - 1) * limit;
+    const paginatedLogs = logs.slice(start, start + limit);
+    
+    return { logs: paginatedLogs, total };
   }
 }
 

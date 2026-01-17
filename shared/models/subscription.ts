@@ -65,13 +65,40 @@ export function isSubscriptionActive(status: SubscriptionStatus | null): boolean
 
 export function canAccessProFeatures(
   tier: SubscriptionTier,
-  status: SubscriptionStatus | null
+  status: SubscriptionStatus | null,
+  isGifted?: boolean,
+  giftExpiresAt?: Date | null
 ): boolean {
+  // Check if user has an active gift subscription
+  if (isGifted && tier === "pro") {
+    if (!giftExpiresAt) return true; // No expiry = permanent gift
+    return new Date() < new Date(giftExpiresAt);
+  }
+  
   if (tier === "free") return false;
   if (tier === "pro") {
     return isSubscriptionActive(status) || status === "past_due";
   }
   return false;
+}
+
+// Gift duration options in days
+export type GiftDuration = 30 | 90 | 365 | -1; // -1 = unlimited
+
+export interface GiftProRequest {
+  userId: string;
+  duration: GiftDuration;
+  notes?: string;
+}
+
+export interface GiftProResponse {
+  success: boolean;
+  user: {
+    id: string;
+    email: string | null;
+    subscriptionTier: SubscriptionTier;
+    giftExpiresAt: Date | null;
+  };
 }
 
 export interface CreateCheckoutSessionRequest {

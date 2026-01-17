@@ -20,10 +20,12 @@ import {
   Bell,
   Zap,
   Network,
+  Shield,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ProBadge } from "@/components/pro-badge";
 import { useSubscription } from "@/hooks/use-subscription";
+import { useAdmin } from "@/hooks/use-admin";
 
 const mainNavItems = [
   {
@@ -75,6 +77,7 @@ const secondaryNavItems = [
 export function AppSidebar() {
   const [location] = useLocation();
   const { isPro, isReady } = useSubscription();
+  const { isAdmin } = useAdmin();
 
   return (
     <Sidebar>
@@ -152,6 +155,30 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {isAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-xs uppercase tracking-wide text-muted-foreground">
+              Admin
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location === "/admin"}
+                    className="gap-3"
+                  >
+                    <Link href="/admin" data-testid="link-nav-admin">
+                      <Shield className="w-4 h-4" />
+                      <span>Admin Panel</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter className="p-4">

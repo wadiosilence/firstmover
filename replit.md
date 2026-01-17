@@ -87,6 +87,22 @@ The frontend follows a page-based structure with shared components:
 - **SQL Injection Prevention**: Drizzle ORM with parameterized queries
 - **Dependencies**: npm audit clean (0 vulnerabilities)
 
+### Admin Panel
+- **Access**: Admin-only section accessible at /admin (visible in sidebar only for admin users)
+- **User Management**: View all users, search/filter, gift Pro access to beta testers
+- **Gift System**: Grant Pro access for 30/90/365 days or unlimited duration with notes
+- **Role Management**: Change user roles between 'user' and 'admin'
+- **Metrics Dashboard**: Total users, Pro subscribers, total volume, active alerts
+- **Audit Logging**: Track admin actions (gift granted/revoked, role changes)
+- **Admin Routes**:
+  - GET /api/admin/check - Check if current user is admin
+  - GET /api/admin/users - List all users with pagination
+  - GET /api/admin/metrics - Dashboard metrics
+  - GET /api/admin/audit-logs - Admin action audit trail
+  - POST /api/admin/users/:id/gift - Grant Pro access
+  - POST /api/admin/users/:id/revoke-gift - Revoke gifted Pro
+  - PATCH /api/admin/users/:id/role - Update user role
+
 ### Remaining TODO
 - **Email Notifications**: Requires Resend integration setup
 - **Referral Code System**: Affiliate monetization with unique codes

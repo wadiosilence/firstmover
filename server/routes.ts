@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import type { FilterOptions, Platform, AlertConditionType, AlertComparator } from "@shared/schema";
 import { FEATURE_ACCESS, type SubscriptionTier } from "@shared/models/auth";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { registerAdminRoutes } from "./adminRoutes";
 import { randomUUID } from "crypto";
 
 export async function registerRoutes(
@@ -14,6 +15,9 @@ export async function registerRoutes(
   // Setup authentication BEFORE other routes
   await setupAuth(app);
   registerAuthRoutes(app);
+  
+  // Register admin routes
+  registerAdminRoutes(app);
   
   // Stats require authentication
   app.get("/api/stats", isAuthenticated, async (req, res) => {

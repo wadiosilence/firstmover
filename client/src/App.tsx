@@ -16,6 +16,7 @@ import Alerts from "@/pages/alerts";
 import Clusters from "@/pages/clusters";
 import Settings from "@/pages/settings";
 import Upgrade from "@/pages/upgrade";
+import Admin from "@/pages/admin";
 import Landing from "@/pages/landing";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
@@ -31,6 +32,7 @@ function Router() {
       <Route path="/clusters" component={Clusters} />
       <Route path="/settings" component={Settings} />
       <Route path="/upgrade" component={Upgrade} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );
