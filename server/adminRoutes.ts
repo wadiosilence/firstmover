@@ -1,20 +1,26 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { storage } from "./storage";
 import { isAuthenticated } from "./replit_integrations/auth";
+import { authStorage } from "./replit_integrations/auth/storage";
 import type { GiftDuration } from "@shared/models/subscription";
 
-export function isAdmin(req: Request, res: Response, next: NextFunction) {
-  const user = req.user as { id: string; role?: string } | undefined;
+export async function isAdmin(req: Request, res: Response, next: NextFunction) {
+  const sessionUser = req.user as { claims?: { sub?: string } } | undefined;
   
-  if (!user) {
+  if (!sessionUser?.claims?.sub) {
     return res.status(401).json({ error: "Authentication required" });
   }
   
-  if (user.role !== "admin") {
-    return res.status(403).json({ error: "Admin access required" });
+  try {
+    const dbUser = await authStorage.getUser(sessionUser.claims.sub);
+    if (!dbUser || dbUser.role !== "admin") {
+      return res.status(403).json({ error: "Admin access required" });
+    }
+    next();
+  } catch (error) {
+    console.error("Error checking admin status:", error);
+    return res.status(500).json({ error: "Failed to verify admin status" });
   }
-  
-  next();
 }
 
 async function createAuditLog(
@@ -242,9 +248,16 @@ export function registerAdminRoutes(app: Express): void {
 
   app.get("/api/admin/check", isAuthenticated, async (req, res) => {
     try {
-      const user = req.user as { role?: string } | undefined;
+      const sessionUser = req.user as { claims?: { sub?: string } } | undefined;
+      const userId = sessionUser?.claims?.sub;
+      
+      if (!userId) {
+        return res.json({ isAdmin: false });
+      }
+      
+      const dbUser = await authStorage.getUser(userId);
       res.json({
-        isAdmin: user?.role === "admin",
+        isAdmin: dbUser?.role === "admin",
       });
     } catch (error) {
       console.error("Error checking admin status:", error);
