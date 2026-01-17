@@ -1,3 +1,20 @@
+/**
+ * @file client/src/hooks/use-toast.ts
+ * @description Toast notification system hook for MarketPulse.
+ * 
+ * Provides a global toast notification system using a reducer pattern
+ * with external state management (not React Context). This allows
+ * toast notifications to be triggered from anywhere in the app.
+ * 
+ * Features:
+ * - Single toast limit (new toasts replace existing)
+ * - Auto-dismiss with configurable delay
+ * - Support for title, description, and custom actions
+ * 
+ * @exports useToast - Hook for accessing toast state and methods
+ * @exports toast - Function to trigger a toast notification
+ */
+
 import * as React from "react"
 
 import type {
@@ -5,8 +22,9 @@ import type {
   ToastProps,
 } from "@/components/ui/toast"
 
-const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 1000000
+// Configuration constants
+const TOAST_LIMIT = 1           // Only show one toast at a time
+const TOAST_REMOVE_DELAY = 1000000  // Delay before removing dismissed toasts (ms)
 
 type ToasterToast = ToastProps & {
   id: string

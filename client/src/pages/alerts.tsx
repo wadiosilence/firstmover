@@ -1,3 +1,19 @@
+/**
+ * @file client/src/pages/alerts.tsx
+ * @description Alert management page for custom notification rules.
+ * 
+ * This page allows users to create and manage alerts that trigger
+ * when bets matching specific criteria are detected. Features include:
+ * - Create alerts with compound conditions (AND logic)
+ * - Condition types: platform, category, account age, bet amount
+ * - Alert backtesting against historical data (Pro feature)
+ * - Notification feed showing triggered alerts
+ * - Toggle alerts on/off
+ * 
+ * Free tier: 3 alerts max
+ * Pro tier: 50 alerts max + backtesting
+ */
+
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

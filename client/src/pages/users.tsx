@@ -1,3 +1,18 @@
+/**
+ * @file client/src/pages/users.tsx
+ * @description Tracked users page for monitoring prediction market accounts.
+ * 
+ * This page displays new prediction market accounts being tracked,
+ * allowing users to follow specific accounts. Features include:
+ * - Search users by address or username
+ * - Filter by platform (Polymarket, Kalshi, or all)
+ * - Tabs for viewing all users vs followed users only
+ * - Follow/unfollow functionality with authentication
+ * - User stats: total bets, volume, open positions
+ * 
+ * Users with accounts 1-28 days old are tracked for analysis.
+ */
+
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";

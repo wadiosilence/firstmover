@@ -1,14 +1,41 @@
+/**
+ * @file shared/models/auth.ts
+ * @description Authentication and user management schema for MarketPulse.
+ * 
+ * This module defines:
+ * - User table schema with subscription and role fields
+ * - Session table for Replit Auth integration
+ * - Audit log table for tracking admin actions
+ * - Feature access definitions for subscription tiers
+ * 
+ * IMPORTANT: The users and sessions tables are mandatory for Replit Auth.
+ * Do not drop or rename these tables.
+ */
+
 import { sql } from "drizzle-orm";
 import { index, jsonb, pgTable, timestamp, varchar, boolean, text } from "drizzle-orm/pg-core";
 
-// Subscription tier type
+/**
+ * Subscription tier type.
+ * Currently supports free and pro tiers.
+ */
 export type SubscriptionTier = "free" | "pro";
 
-// User role type
+/**
+ * User role type.
+ * Controls access to admin panel features.
+ */
 export type UserRole = "user" | "admin";
 
-// Session storage table.
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+// ============================================
+// SESSIONS TABLE (Required by Replit Auth)
+// ============================================
+
+/**
+ * Session storage table.
+ * IMPORTANT: This table is mandatory for Replit Auth - do not drop it.
+ * Stores Express session data for authenticated users.
+ */
 export const sessions = pgTable(
   "sessions",
   {
@@ -19,11 +46,25 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)]
 );
 
-// Subscription status type
+// ============================================
+// USERS TABLE (Required by Replit Auth)
+// ============================================
+
+/**
+ * Subscription status values from Stripe.
+ */
 export type SubscriptionStatus = "active" | "past_due" | "canceled" | "unpaid" | "trialing" | "incomplete" | "incomplete_expired" | "paused" | null;
 
-// User storage table.
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+/**
+ * User storage table.
+ * IMPORTANT: This table is mandatory for Replit Auth - do not drop it.
+ * 
+ * Extends base Replit Auth user with:
+ * - Role management (user/admin)
+ * - Subscription tracking (Stripe integration)
+ * - Gift subscription management
+ * - Referral code system
+ */
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
@@ -32,13 +73,13 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   // Role and admin fields
   role: varchar("role").$type<UserRole>().default("user"),
-  // Subscription fields
+  // Subscription fields (Stripe integration)
   subscriptionTier: varchar("subscription_tier").$type<SubscriptionTier>().default("free"),
   subscriptionExpiresAt: timestamp("subscription_expires_at"),
   subscriptionStatus: varchar("subscription_status").$type<SubscriptionStatus>(),
   stripeCustomerId: varchar("stripe_customer_id"),
   stripeSubscriptionId: varchar("stripe_subscription_id"),
-  // Gift subscription fields
+  // Gift subscription fields (for beta testers)
   isGifted: boolean("is_gifted").default(false),
   giftedBy: varchar("gifted_by"),
   giftedAt: timestamp("gifted_at"),
@@ -54,12 +95,24 @@ export const users = pgTable("users", {
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
-// Audit log table for admin actions
+// ============================================
+// AUDIT LOGS TABLE
+// ============================================
+
+/**
+ * Audit log table for admin actions.
+ * Tracks all administrative changes for security and accountability.
+ * 
+ * Common actions logged:
+ * - gift_pro: Granting Pro subscription
+ * - revoke_gift: Revoking gifted subscription
+ * - change_role: Changing user role (admin/user)
+ */
 export const auditLogs = pgTable("audit_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   adminId: varchar("admin_id").notNull(),
   adminEmail: varchar("admin_email"),
-  action: varchar("action").notNull(), // e.g., "gift_pro", "revoke_gift", "change_role"
+  action: varchar("action").notNull(),
   targetUserId: varchar("target_user_id"),
   targetUserEmail: varchar("target_user_email"),
   details: text("details"), // JSON stringified additional info
@@ -70,7 +123,14 @@ export const auditLogs = pgTable("audit_logs", {
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = typeof auditLogs.$inferInsert;
 
-// Feature flags for subscription tiers
+// ============================================
+// FEATURE ACCESS CONFIGURATION
+// ============================================
+
+/**
+ * Feature access flags for subscription tiers.
+ * Defines which features are available at each tier.
+ */
 export interface FeatureAccess {
   csvExport: boolean;
   clusterVisualization: boolean;
@@ -80,6 +140,10 @@ export interface FeatureAccess {
   maxAlerts: number;
 }
 
+/**
+ * Feature access configuration by subscription tier.
+ * Used for soft-gating features in the UI with upgrade prompts.
+ */
 export const FEATURE_ACCESS: Record<SubscriptionTier, FeatureAccess> = {
   free: {
     csvExport: false,

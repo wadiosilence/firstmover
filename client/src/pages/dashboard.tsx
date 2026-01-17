@@ -1,3 +1,16 @@
+/**
+ * @file client/src/pages/dashboard.tsx
+ * @description Main dashboard page for MarketPulse.
+ * 
+ * Provides an overview of prediction market activity:
+ * - Key statistics (tracked users, bets today, volume, avg account age)
+ * - Recent bets feed with live updates
+ * - Hot markets section with highest volume markets
+ * 
+ * This is the default landing page for authenticated users.
+ * Data is fetched via TanStack Query with automatic caching.
+ */
+
 import { useQuery } from "@tanstack/react-query";
 import { Users, Activity, DollarSign, TrendingUp, Clock, Zap } from "lucide-react";
 import { StatCard } from "@/components/stat-card";

@@ -1,3 +1,17 @@
+/**
+ * @file client/src/pages/bets.tsx
+ * @description Bet feed page for tracking prediction market activity.
+ * 
+ * This page displays a filterable, sortable feed of bets from tracked
+ * prediction market accounts. Features include:
+ * - Filter panel with platform, account age, and bet size filters
+ * - Tabs for filtering by bet type (all, large, YES, NO, first bets)
+ * - CSV export functionality (Pro feature)
+ * - Real-time refresh capability
+ * 
+ * The fresh accounts filter (0-48h) is a Pro-only feature.
+ */
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

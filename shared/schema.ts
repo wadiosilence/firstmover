@@ -1,12 +1,41 @@
+/**
+ * @file shared/schema.ts
+ * @description Core database schema definitions for the MarketPulse platform.
+ * 
+ * This module defines all Drizzle ORM table schemas and TypeScript types
+ * for the prediction market tracking application. It includes:
+ * 
+ * - Markets: Prediction market questions (Polymarket, Kalshi)
+ * - TrackedUsers: New accounts being monitored on prediction platforms
+ * - Bets: Individual trades/positions taken by tracked users
+ * - Positions: Open positions for tracked users
+ * - Alerts: User-defined alert rules with compound conditions
+ * - AlertConditions: Individual conditions for alerts
+ * - AlertNotifications: Triggered alert instances
+ * - WalletClusters: Groups of linked wallets detected by behavioral analysis
+ * 
+ * This file is shared between frontend and backend via path alias @shared/.
+ * All types are exported for use in both API responses and client state.
+ */
+
 import { pgTable, text, varchar, integer, real, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
 
-// Platform type
+/**
+ * Platform type - supported prediction market platforms.
+ */
 export type Platform = "polymarket" | "kalshi";
 
-// Market schema
+// ============================================
+// MARKETS SCHEMA
+// ============================================
+
+/**
+ * Markets table - prediction market questions.
+ * Stores market metadata, pricing, and volume data.
+ */
 export const markets = pgTable("markets", {
   id: varchar("id").primaryKey(),
   platform: text("platform").notNull().$type<Platform>(),
@@ -27,7 +56,14 @@ export const insertMarketSchema = createInsertSchema(markets).omit({ id: true })
 export type InsertMarket = z.infer<typeof insertMarketSchema>;
 export type Market = typeof markets.$inferSelect;
 
-// Tracked user schema (users we're monitoring)
+// ============================================
+// TRACKED USERS SCHEMA
+// ============================================
+
+/**
+ * TrackedUsers table - prediction market users being monitored.
+ * Tracks account age, betting activity, and clustering information.
+ */
 export const trackedUsers = pgTable("tracked_users", {
   id: varchar("id").primaryKey(),
   platform: text("platform").notNull().$type<Platform>(),
@@ -52,7 +88,14 @@ export const insertTrackedUserSchema = createInsertSchema(trackedUsers).omit({ i
 export type InsertTrackedUser = z.infer<typeof insertTrackedUserSchema>;
 export type TrackedUser = typeof trackedUsers.$inferSelect;
 
-// Bet/Trade schema
+// ============================================
+// BETS SCHEMA
+// ============================================
+
+/**
+ * Bets table - individual trades/positions.
+ * Captures bet details, market context, and account age at time of bet.
+ */
 export const bets = pgTable("bets", {
   id: varchar("id").primaryKey(),
   platform: text("platform").notNull().$type<Platform>(),
@@ -76,7 +119,14 @@ export const insertBetSchema = createInsertSchema(bets).omit({ id: true });
 export type InsertBet = z.infer<typeof insertBetSchema>;
 export type Bet = typeof bets.$inferSelect;
 
-// Position schema
+// ============================================
+// POSITIONS SCHEMA
+// ============================================
+
+/**
+ * Positions table - open positions for tracked users.
+ * Tracks current holdings and P&L calculations.
+ */
 export const positions = pgTable("positions", {
   id: varchar("id").primaryKey(),
   platform: text("platform").notNull().$type<Platform>(),
@@ -94,11 +144,24 @@ export const insertPositionSchema = createInsertSchema(positions).omit({ id: tru
 export type InsertPosition = z.infer<typeof insertPositionSchema>;
 export type Position = typeof positions.$inferSelect;
 
-// Alert condition types
+// ============================================
+// ALERT SYSTEM SCHEMAS
+// ============================================
+
+/**
+ * Alert condition types - what properties can be filtered on.
+ */
 export type AlertConditionType = "platform" | "category" | "accountAgeHours" | "betAmount" | "marketId" | "userId";
+
+/**
+ * Alert comparators - how to compare values.
+ */
 export type AlertComparator = "equals" | "notEquals" | "lessThan" | "lessThanOrEqual" | "greaterThan" | "greaterThanOrEqual";
 
-// Alerts schema
+/**
+ * Alerts table - user-defined alert rules.
+ * Each alert can have multiple conditions (AND logic).
+ */
 export const alerts = pgTable("alerts", {
   id: varchar("id").primaryKey(),
   userId: text("user_id").notNull(), // App user who created the alert
@@ -112,7 +175,10 @@ export const insertAlertSchema = createInsertSchema(alerts).omit({ id: true, cre
 export type InsertAlert = z.infer<typeof insertAlertSchema>;
 export type Alert = typeof alerts.$inferSelect;
 
-// Alert conditions schema (normalized)
+/**
+ * AlertConditions table - individual conditions for alerts.
+ * Normalized table allowing compound alert rules.
+ */
 export const alertConditions = pgTable("alert_conditions", {
   id: varchar("id").primaryKey(),
   alertId: text("alert_id").notNull(),
@@ -125,7 +191,10 @@ export const insertAlertConditionSchema = createInsertSchema(alertConditions).om
 export type InsertAlertCondition = z.infer<typeof insertAlertConditionSchema>;
 export type AlertCondition = typeof alertConditions.$inferSelect;
 
-// Alert notifications (triggered alerts)
+/**
+ * AlertNotifications table - triggered alert instances.
+ * Links alerts to the bets that triggered them.
+ */
 export const alertNotifications = pgTable("alert_notifications", {
   id: varchar("id").primaryKey(),
   alertId: text("alert_id").notNull(),
@@ -138,7 +207,14 @@ export const insertAlertNotificationSchema = createInsertSchema(alertNotificatio
 export type InsertAlertNotification = z.infer<typeof insertAlertNotificationSchema>;
 export type AlertNotification = typeof alertNotifications.$inferSelect;
 
-// Wallet clusters schema (for linked account detection)
+// ============================================
+// WALLET CLUSTERING SCHEMA
+// ============================================
+
+/**
+ * WalletClusters table - groups of linked wallets.
+ * Detected via behavioral patterns (shared markets, timing, amounts).
+ */
 export const walletClusters = pgTable("wallet_clusters", {
   id: varchar("id").primaryKey(),
   name: text("name"),
@@ -156,23 +232,39 @@ export const insertWalletClusterSchema = createInsertSchema(walletClusters).omit
 export type InsertWalletCluster = z.infer<typeof insertWalletClusterSchema>;
 export type WalletCluster = typeof walletClusters.$inferSelect;
 
-// Wallet cluster with members (for API responses)
+// ============================================
+// COMPOSITE TYPES FOR API RESPONSES
+// ============================================
+
+/**
+ * WalletCluster with its member users for display.
+ */
 export interface WalletClusterWithMembers extends WalletCluster {
   members: TrackedUser[];
 }
 
-// Alert with conditions (for API responses)
+/**
+ * Alert with its conditions for display/editing.
+ */
 export interface AlertWithConditions extends Alert {
   conditions: AlertCondition[];
 }
 
-// Alert notification with details (for API responses)
+/**
+ * AlertNotification with full details for display.
+ */
 export interface AlertNotificationWithDetails extends AlertNotification {
   alert: Alert;
   bet: Bet;
 }
 
-// Dashboard stats type (not persisted)
+// ============================================
+// NON-PERSISTED TYPES
+// ============================================
+
+/**
+ * Dashboard statistics - computed, not stored.
+ */
 export interface DashboardStats {
   totalTrackedUsers: number;
   totalBetsToday: number;
@@ -182,7 +274,9 @@ export interface DashboardStats {
   activePlatforms: Platform[];
 }
 
-// Filter options type
+/**
+ * Filter options for bet queries.
+ */
 export interface FilterOptions {
   platform: Platform | "all";
   accountAgeMin: number;
@@ -194,5 +288,5 @@ export interface FilterOptions {
   isFirstBet?: boolean; // Filter for first bets only
 }
 
-// Export auth models
+// Re-export auth models
 export * from "./models/auth";

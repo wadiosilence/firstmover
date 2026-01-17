@@ -1,3 +1,20 @@
+/**
+ * @file server/routes.ts
+ * @description Main API route registration for the MarketPulse platform.
+ * 
+ * This module registers all RESTful API endpoints for the application including:
+ * - Authentication routes (via Replit Auth integration)
+ * - Market data endpoints (public and authenticated)
+ * - Bet tracking endpoints (authenticated)
+ * - User tracking endpoints (authenticated)
+ * - Alert management CRUD endpoints (authenticated)
+ * - Subscription and payment routes (Stripe integration)
+ * - Wallet cluster analysis endpoints (authenticated)
+ * 
+ * All sensitive data endpoints require authentication via the isAuthenticated middleware.
+ * Admin routes are registered separately via registerAdminRoutes.
+ */
+
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -7,21 +24,41 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { registerAdminRoutes } from "./adminRoutes";
 import { randomUUID } from "crypto";
 
+/**
+ * Registers all API routes with the Express application.
+ * 
+ * @param httpServer - The HTTP server instance
+ * @param app - The Express application instance
+ * @returns Promise<Server> - The configured HTTP server
+ * 
+ * @example
+ * const httpServer = createServer(app);
+ * await registerRoutes(httpServer, app);
+ */
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   
   // Setup authentication BEFORE other routes
+  // setupAuth: Configures Passport.js with Replit OIDC strategy
   await setupAuth(app);
+  
+  // registerAuthRoutes: Adds /api/auth/user endpoint
   registerAuthRoutes(app);
   
-  // Register admin routes
+  // registerAdminRoutes: Adds admin panel endpoints under /api/admin/*
   registerAdminRoutes(app);
   
-  // Stats require authentication
+  /**
+   * GET /api/stats
+   * Returns dashboard statistics for tracked users and bets.
+   * Requires authentication.
+   */
   app.get("/api/stats", isAuthenticated, async (req, res) => {
     try {
+      // storage.getStats: Returns aggregated statistics
+      // Output: { totalTrackedUsers, totalBetsToday, totalVolumeToday, avgAccountAge, topBetAmount, activePlatforms }
       const stats = await storage.getStats();
       res.json(stats);
     } catch (error) {
@@ -30,11 +67,24 @@ export async function registerRoutes(
     }
   });
 
-  // Markets are public data
+  /**
+   * GET /api/markets
+   * Returns list of prediction markets with optional filtering.
+   * Public endpoint - no authentication required.
+   * 
+   * Query params:
+   * - platform: Filter by platform (polymarket, kalshi, or all)
+   * - category: Filter by market category
+   * - sort: Sort field
+   * - limit: Maximum results to return
+   */
   app.get("/api/markets", async (req, res) => {
     try {
       const { platform, category, sort, limit } = req.query;
       
+      // storage.getMarkets: Fetches markets with optional filters
+      // Input: { platform, category, sortBy, limit }
+      // Output: Array of Market objects
       const markets = await storage.getMarkets({
         platform: platform as Platform | "all" | undefined,
         category: category as string | undefined,
@@ -49,8 +99,14 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * GET /api/markets/:id
+   * Returns a single market by ID.
+   * Public endpoint.
+   */
   app.get("/api/markets/:id", async (req, res) => {
     try {
+      // storage.getMarket: Fetches a single market by ID
       const market = await storage.getMarket(req.params.id);
       if (!market) {
         return res.status(404).json({ error: "Market not found" });
@@ -62,11 +118,25 @@ export async function registerRoutes(
     }
   });
 
-  // Bets require authentication - sensitive trading data
+  /**
+   * GET /api/bets
+   * Returns bets with comprehensive filtering options.
+   * Requires authentication - sensitive trading data.
+   * 
+   * Query params:
+   * - platform: Filter by platform
+   * - accountAgeMin/Max: Account age range in days
+   * - accountAgeHoursMax: Maximum account age in hours (for fresh accounts filter)
+   * - minBetSize: Minimum bet amount
+   * - sortBy/sortOrder: Sorting options
+   * - limit: Maximum results
+   * - isFirstBet: Filter for first-time bets only
+   */
   app.get("/api/bets", isAuthenticated, async (req, res) => {
     try {
       const { platform, accountAgeMin, accountAgeMax, accountAgeHoursMax, minBetSize, sortBy, sortOrder, limit, isFirstBet } = req.query;
       
+      // Build filter options from query parameters
       const filters: FilterOptions & { limit?: number; isFirstBet?: boolean } = {
         platform: (platform as Platform | "all") || "all",
         accountAgeMin: accountAgeMin ? parseInt(accountAgeMin as string) : 1,
@@ -79,6 +149,9 @@ export async function registerRoutes(
         isFirstBet: isFirstBet === "true" ? true : undefined,
       };
       
+      // storage.getBets: Fetches bets with filters
+      // Input: FilterOptions
+      // Output: Array of Bet objects
       const bets = await storage.getBets(filters);
       res.json(bets);
     } catch (error) {
@@ -87,6 +160,11 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * GET /api/bets/:id
+   * Returns a single bet by ID.
+   * Requires authentication.
+   */
   app.get("/api/bets/:id", isAuthenticated, async (req, res) => {
     try {
       const bet = await storage.getBet(req.params.id);
@@ -100,11 +178,21 @@ export async function registerRoutes(
     }
   });
 
-  // Tracked users require authentication - sensitive user data
+  /**
+   * GET /api/users
+   * Returns tracked prediction market users.
+   * Requires authentication - sensitive user data.
+   * 
+   * Query params:
+   * - platform: Filter by platform
+   */
   app.get("/api/users", isAuthenticated, async (req, res) => {
     try {
       const { platform } = req.query;
       
+      // storage.getTrackedUsers: Fetches tracked prediction market users
+      // Input: { platform }
+      // Output: Array of TrackedUser objects
       const users = await storage.getTrackedUsers({
         platform: platform as Platform | "all" | undefined,
       });
@@ -116,6 +204,11 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * GET /api/users/:id
+   * Returns a single tracked user by ID.
+   * Requires authentication.
+   */
   app.get("/api/users/:id", isAuthenticated, async (req, res) => {
     try {
       const user = await storage.getTrackedUser(req.params.id);
@@ -129,6 +222,11 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * POST /api/users/:id/follow
+   * Toggles follow status for a tracked user.
+   * Requires authentication.
+   */
   app.post("/api/users/:id/follow", isAuthenticated, async (req, res) => {
     try {
       const user = await storage.getTrackedUser(req.params.id);
@@ -136,6 +234,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "User not found" });
       }
       
+      // Toggle follow status
       const updatedUser = user.isFollowed 
         ? await storage.unfollowUser(req.params.id)
         : await storage.followUser(req.params.id);
@@ -147,10 +246,21 @@ export async function registerRoutes(
     }
   });
 
-  // Alert routes - all protected with authentication
+  // ============================================
+  // ALERT MANAGEMENT ROUTES
+  // All protected with authentication
+  // ============================================
+
+  /**
+   * GET /api/alerts
+   * Returns all alerts for the authenticated user.
+   */
   app.get("/api/alerts", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
+      // storage.getAlerts: Fetches alerts for a user
+      // Input: userId
+      // Output: Array of AlertWithConditions objects
       const alerts = await storage.getAlerts(userId);
       res.json(alerts);
     } catch (error) {
@@ -159,15 +269,26 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * POST /api/alerts
+   * Creates a new alert with conditions.
+   * 
+   * Request body:
+   * - name: Alert name
+   * - description: Optional description
+   * - conditions: Array of { conditionType, comparator, value }
+   */
   app.post("/api/alerts", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
       const { name, description, conditions } = req.body;
       
+      // Validate required fields
       if (!name || !conditions || !Array.isArray(conditions) || conditions.length === 0) {
         return res.status(400).json({ error: "Name and at least one condition are required" });
       }
       
+      // Generate IDs for alert and conditions
       const alertId = randomUUID();
       const alertConditions = conditions.map((c: { conditionType: AlertConditionType; comparator: AlertComparator; value: string }) => ({
         id: randomUUID(),
@@ -177,6 +298,9 @@ export async function registerRoutes(
         value: c.value
       }));
       
+      // storage.createAlert: Creates alert with conditions
+      // Input: { id, userId, name, description }, conditions array
+      // Output: AlertWithConditions
       const alert = await storage.createAlert(
         { id: alertId, userId, name, description },
         alertConditions
@@ -189,6 +313,11 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * GET /api/alerts/:id
+   * Returns a single alert by ID.
+   * Validates ownership before returning.
+   */
   app.get("/api/alerts/:id", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
@@ -198,6 +327,7 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Alert not found" });
       }
       
+      // Verify ownership
       if (alert.userId !== userId) {
         return res.status(403).json({ error: "Access denied" });
       }
@@ -209,6 +339,11 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * PATCH /api/alerts/:id
+   * Updates an existing alert.
+   * Validates ownership before updating.
+   */
   app.patch("/api/alerts/:id", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
@@ -231,6 +366,11 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * DELETE /api/alerts/:id
+   * Deletes an alert.
+   * Validates ownership before deleting.
+   */
   app.delete("/api/alerts/:id", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
@@ -252,6 +392,10 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * POST /api/alerts/:id/toggle
+   * Toggles the active status of an alert.
+   */
   app.post("/api/alerts/:id/toggle", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
@@ -273,7 +417,11 @@ export async function registerRoutes(
     }
   });
 
-  // Backtest an alert against historical data
+  /**
+   * POST /api/alerts/:id/backtest
+   * Backtests an alert against historical data.
+   * Returns statistics about matching bets.
+   */
   app.post("/api/alerts/:id/backtest", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
@@ -287,7 +435,7 @@ export async function registerRoutes(
         return res.status(403).json({ error: "Access denied" });
       }
       
-      // Get all bets for backtesting
+      // Fetch historical bets for backtesting
       const allBets = await storage.getBets({
         platform: "all",
         accountAgeMin: 0,
@@ -298,12 +446,13 @@ export async function registerRoutes(
         limit: 1000
       });
       
-      // Filter bets that match all conditions
+      // Evaluate each bet against alert conditions
       const matchingBets = allBets.filter(bet => {
         return alert.conditions.every(condition => {
           const { conditionType, comparator, value } = condition;
           let betValue: number | string;
           
+          // Extract the relevant value from the bet based on condition type
           switch (conditionType) {
             case "platform":
               betValue = bet.platform;
@@ -330,6 +479,7 @@ export async function registerRoutes(
           const numericValue = Number(value);
           const numericBetValue = typeof betValue === "number" ? betValue : Number(betValue);
           
+          // Apply comparator logic
           switch (comparator) {
             case "equals":
               return String(betValue).toLowerCase() === String(value).toLowerCase();
@@ -349,7 +499,7 @@ export async function registerRoutes(
         });
       });
       
-      // Calculate stats
+      // Calculate backtest statistics
       const totalVolume = matchingBets.reduce((sum, bet) => sum + bet.amount, 0);
       const avgBetSize = matchingBets.length > 0 ? totalVolume / matchingBets.length : 0;
       const yesBets = matchingBets.filter(b => b.side === "YES").length;
@@ -370,7 +520,18 @@ export async function registerRoutes(
     }
   });
 
-  // Alert notifications routes
+  // ============================================
+  // ALERT NOTIFICATION ROUTES
+  // ============================================
+
+  /**
+   * GET /api/alert-notifications
+   * Returns alert notifications for the authenticated user.
+   * 
+   * Query params:
+   * - alertId: Filter by specific alert
+   * - isRead: Filter by read status
+   */
   app.get("/api/alert-notifications", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
@@ -388,6 +549,10 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * GET /api/alert-notifications/count
+   * Returns count of unread notifications.
+   */
   app.get("/api/alert-notifications/count", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
@@ -399,10 +564,15 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * PATCH /api/alert-notifications/:id/read
+   * Marks a notification as read.
+   */
   app.patch("/api/alert-notifications/:id/read", isAuthenticated, async (req, res) => {
     try {
       const userId = (req.user as { id: string }).id;
       
+      // Verify notification belongs to user
       const userNotifications = await storage.getAlertNotifications(userId);
       const notificationExists = userNotifications.some(n => n.id === req.params.id);
       
@@ -421,13 +591,22 @@ export async function registerRoutes(
     }
   });
   
-  // Subscription/feature access route
+  // ============================================
+  // SUBSCRIPTION & PAYMENT ROUTES
+  // ============================================
+
+  /**
+   * GET /api/subscription
+   * Returns current user's subscription info and feature access.
+   */
   app.get("/api/subscription", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as { id: string };
       const userInfo = await storage.getUser(user.id);
       
+      // Determine subscription tier (defaults to "free")
       const tier: SubscriptionTier = (userInfo?.subscriptionTier as SubscriptionTier) || "free";
+      // FEATURE_ACCESS: Maps tier to available features
       const features = FEATURE_ACCESS[tier];
       
       res.json({
@@ -445,9 +624,14 @@ export async function registerRoutes(
     }
   });
 
-  // Payment routes - Stripe integration
+  /**
+   * GET /api/subscription/plans
+   * Returns available subscription plans.
+   * Public endpoint.
+   */
   app.get("/api/subscription/plans", async (req, res) => {
     try {
+      // SUBSCRIPTION_PLANS: Defines available subscription tiers and pricing
       const { SUBSCRIPTION_PLANS } = await import("@shared/models/subscription");
       res.json(SUBSCRIPTION_PLANS);
     } catch (error) {
@@ -456,8 +640,18 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * POST /api/subscription/checkout
+   * Creates a Stripe checkout session for subscription purchase.
+   * 
+   * Request body:
+   * - planId: The subscription plan ID
+   * - billingInterval: "monthly" or "yearly"
+   * - successUrl/cancelUrl: Redirect URLs
+   */
   app.post("/api/subscription/checkout", isAuthenticated, async (req, res) => {
     try {
+      // Import payment service functions
       const { isStripeConfigured, createCheckoutSession } = await import("./services/payment");
       
       if (!isStripeConfigured()) {
@@ -480,6 +674,9 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Missing required fields: planId and billingInterval" });
       }
 
+      // createCheckoutSession: Creates Stripe checkout session
+      // Input: user, { planId, billingInterval, successUrl, cancelUrl }
+      // Output: { sessionId, url }
       const result = await createCheckoutSession(userInfo, {
         planId,
         billingInterval,
@@ -494,6 +691,10 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * POST /api/subscription/cancel
+   * Cancels the user's active subscription.
+   */
   app.post("/api/subscription/cancel", isAuthenticated, async (req, res) => {
     try {
       const { isStripeConfigured, cancelSubscription } = await import("./services/payment");
@@ -521,6 +722,10 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * POST /api/subscription/reactivate
+   * Reactivates a canceled subscription.
+   */
   app.post("/api/subscription/reactivate", isAuthenticated, async (req, res) => {
     try {
       const { isStripeConfigured, reactivateSubscription } = await import("./services/payment");
@@ -548,6 +753,10 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * GET /api/subscription/status
+   * Returns payment system configuration status.
+   */
   app.get("/api/subscription/status", isAuthenticated, async (req, res) => {
     try {
       const { isStripeConfigured } = await import("./services/payment");
@@ -562,7 +771,11 @@ export async function registerRoutes(
     }
   });
 
-  // Stripe webhook endpoint (must use raw body)
+  /**
+   * POST /api/webhooks/stripe
+   * Handles Stripe webhook events.
+   * Must use raw body for signature verification.
+   */
   app.post("/api/webhooks/stripe", async (req, res) => {
     try {
       const { handleWebhookEvent } = await import("./services/payment");
@@ -573,9 +786,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Missing Stripe signature" });
       }
 
-      // Note: Express body-parser needs to be configured to preserve raw body for webhooks
+      // Use raw body for signature verification
       const rawBody = (req as any).rawBody || JSON.stringify(req.body);
       
+      // handleWebhookEvent: Processes Stripe webhook events
+      // Input: rawBody, signature
+      // Output: { received, type?, error? }
       const result = await handleWebhookEvent(rawBody, signature);
       
       if (!result.received) {
@@ -589,7 +805,15 @@ export async function registerRoutes(
     }
   });
 
-  // Wallet cluster routes - require authentication for sensitive data
+  // ============================================
+  // WALLET CLUSTER ROUTES
+  // ============================================
+
+  /**
+   * GET /api/clusters
+   * Returns all wallet clusters for linked account analysis.
+   * Requires authentication.
+   */
   app.get("/api/clusters", isAuthenticated, async (req, res) => {
     try {
       const clusters = await storage.getWalletClusters();
@@ -600,6 +824,11 @@ export async function registerRoutes(
     }
   });
   
+  /**
+   * GET /api/clusters/:id
+   * Returns a single wallet cluster by ID.
+   * Requires authentication.
+   */
   app.get("/api/clusters/:id", isAuthenticated, async (req, res) => {
     try {
       const cluster = await storage.getWalletCluster(req.params.id);

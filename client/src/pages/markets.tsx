@@ -1,3 +1,18 @@
+/**
+ * @file client/src/pages/markets.tsx
+ * @description Prediction markets browsing page.
+ * 
+ * This page displays available prediction markets from Polymarket
+ * and Kalshi. Features include:
+ * - Search by market title or category
+ * - Filter by platform (Polymarket, Kalshi, or all)
+ * - Filter by category (Politics, Sports, etc.)
+ * - Sort by volume, price, or newest
+ * - Real-time refresh capability
+ * 
+ * Market cards display price, volume, and status information.
+ */
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";

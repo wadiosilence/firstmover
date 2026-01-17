@@ -1,6 +1,31 @@
+/**
+ * @file shared/models/subscription.ts
+ * @description Subscription and payment system types for MarketPulse.
+ * 
+ * This module defines:
+ * - Subscription plan configurations
+ * - Stripe integration types (checkout, webhooks)
+ * - Gift subscription types for admin functionality
+ * - Utility functions for subscription status checks
+ * 
+ * The payment system supports:
+ * - Monthly and yearly billing
+ * - Stripe Checkout integration
+ * - Subscription lifecycle management
+ * - Admin gifting capabilities
+ */
+
 import type { SubscriptionTier, SubscriptionStatus, FeatureAccess } from "./auth";
 import { FEATURE_ACCESS } from "./auth";
 
+// ============================================
+// SUBSCRIPTION PLANS
+// ============================================
+
+/**
+ * Subscription plan definition.
+ * Defines pricing, features, and Stripe price IDs.
+ */
 export interface SubscriptionPlan {
   id: string;
   name: string;
@@ -14,6 +39,10 @@ export interface SubscriptionPlan {
   highlighted: boolean;
 }
 
+/**
+ * Available subscription plans.
+ * Stripe price IDs are loaded from environment variables.
+ */
 export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
   {
     id: "free",
@@ -41,14 +70,33 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
   },
 ];
 
+/**
+ * Finds a subscription plan by its ID.
+ * 
+ * @param planId - The plan ID to search for
+ * @returns The matching plan or undefined
+ */
 export function getPlanById(planId: string): SubscriptionPlan | undefined {
   return SUBSCRIPTION_PLANS.find((plan) => plan.id === planId);
 }
 
+/**
+ * Finds a subscription plan by its tier.
+ * 
+ * @param tier - The subscription tier to search for
+ * @returns The matching plan or undefined
+ */
 export function getPlanByTier(tier: SubscriptionTier): SubscriptionPlan | undefined {
   return SUBSCRIPTION_PLANS.find((plan) => plan.tier === tier);
 }
 
+// ============================================
+// SUBSCRIPTION INFO TYPES
+// ============================================
+
+/**
+ * Current subscription information for a user.
+ */
 export interface SubscriptionInfo {
   tier: SubscriptionTier;
   status: SubscriptionStatus;
@@ -59,10 +107,30 @@ export interface SubscriptionInfo {
   stripeSubscriptionId: string | null;
 }
 
+// ============================================
+// SUBSCRIPTION STATUS UTILITIES
+// ============================================
+
+/**
+ * Checks if a subscription status indicates an active subscription.
+ * 
+ * @param status - The subscription status to check
+ * @returns True if the subscription is active or trialing
+ */
 export function isSubscriptionActive(status: SubscriptionStatus | null): boolean {
   return status === "active" || status === "trialing";
 }
 
+/**
+ * Determines if a user can access Pro features.
+ * Accounts for paid subscriptions and gifted access.
+ * 
+ * @param tier - The user's subscription tier
+ * @param status - The subscription status
+ * @param isGifted - Whether the subscription was gifted
+ * @param giftExpiresAt - When the gift expires (null = never)
+ * @returns True if the user can access Pro features
+ */
 export function canAccessProFeatures(
   tier: SubscriptionTier,
   status: SubscriptionStatus | null,
@@ -77,20 +145,34 @@ export function canAccessProFeatures(
   
   if (tier === "free") return false;
   if (tier === "pro") {
+    // Allow access if subscription is active or in grace period
     return isSubscriptionActive(status) || status === "past_due";
   }
   return false;
 }
 
-// Gift duration options in days
-export type GiftDuration = 30 | 90 | 365 | -1; // -1 = unlimited
+// ============================================
+// GIFT SUBSCRIPTION TYPES
+// ============================================
 
+/**
+ * Gift duration options in days.
+ * -1 indicates unlimited/permanent access.
+ */
+export type GiftDuration = 30 | 90 | 365 | -1;
+
+/**
+ * Request body for gifting Pro access.
+ */
 export interface GiftProRequest {
   userId: string;
   duration: GiftDuration;
   notes?: string;
 }
 
+/**
+ * Response after gifting Pro access.
+ */
 export interface GiftProResponse {
   success: boolean;
   user: {
@@ -101,6 +183,13 @@ export interface GiftProResponse {
   };
 }
 
+// ============================================
+// STRIPE CHECKOUT TYPES
+// ============================================
+
+/**
+ * Request body for creating a Stripe checkout session.
+ */
 export interface CreateCheckoutSessionRequest {
   planId: string;
   billingInterval: "monthly" | "yearly";
@@ -108,22 +197,38 @@ export interface CreateCheckoutSessionRequest {
   cancelUrl: string;
 }
 
+/**
+ * Response after creating a Stripe checkout session.
+ */
 export interface CreateCheckoutSessionResponse {
   checkoutUrl: string;
   sessionId: string;
 }
 
+/**
+ * Response after canceling a subscription.
+ */
 export interface CancelSubscriptionResponse {
   success: boolean;
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: Date | null;
 }
 
+/**
+ * Response after reactivating a subscription.
+ */
 export interface ReactivateSubscriptionResponse {
   success: boolean;
   status: SubscriptionStatus;
 }
 
+// ============================================
+// STRIPE WEBHOOK TYPES
+// ============================================
+
+/**
+ * Stripe webhook event types handled by the application.
+ */
 export type StripeWebhookEvent =
   | "checkout.session.completed"
   | "customer.subscription.created"

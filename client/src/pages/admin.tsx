@@ -1,3 +1,18 @@
+/**
+ * @file client/src/pages/admin.tsx
+ * @description Admin panel page for MarketPulse platform management.
+ * 
+ * This page provides administrative functionality for platform operators:
+ * - Dashboard metrics (users, subscribers, volume, alerts)
+ * - User management with search, filtering, and pagination
+ * - Gift Pro subscription to beta testers
+ * - Role management (promote/demote admins)
+ * - Audit log viewing for recent admin actions
+ * 
+ * Access is restricted to users with admin role via the sidebar navigation.
+ * All actions are logged to the audit trail for accountability.
+ */
+
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { 

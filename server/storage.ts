@@ -1,3 +1,27 @@
+/**
+ * @file server/storage.ts
+ * @description Data access layer for the MarketPulse platform.
+ * 
+ * This module provides a storage interface (IStorage) and an in-memory
+ * implementation (MemStorage) for all data operations. The storage
+ * abstraction allows for easy migration to a database-backed implementation.
+ * 
+ * The storage handles:
+ * - User management (app users, subscription, roles)
+ * - Market data (Polymarket, Kalshi markets)
+ * - Bet tracking (individual trades, filters)
+ * - Tracked users (prediction market accounts being monitored)
+ * - Alert system (alerts, conditions, notifications)
+ * - Wallet clustering (linked account detection)
+ * - Admin operations (metrics, audit logs, user management)
+ * 
+ * The MemStorage class seeds demo data on initialization for development.
+ * 
+ * @exports IStorage - Storage interface for data operations
+ * @exports MemStorage - In-memory implementation with demo data
+ * @exports storage - Singleton storage instance
+ */
+
 import type { 
   User, UpsertUser, 
   Market, InsertMarket,
@@ -20,6 +44,10 @@ import type {
 import type { AuditLog, InsertAuditLog, UserRole} from "@shared/models/auth";
 import { randomUUID } from "crypto";
 
+/**
+ * Admin dashboard metrics interface.
+ * Aggregated statistics for the admin panel.
+ */
 export interface AdminMetrics {
   totalUsers: number;
   proUsers: number;
