@@ -114,6 +114,20 @@ The frontend follows a page-based structure with shared components:
 - Type-safe API responses matching Drizzle schema types
 - Filter-based data fetching with query string parameters
 
+### Code Documentation Standards
+The codebase follows comprehensive JSDoc documentation standards:
+- **File Headers**: Every major file includes `@file` and `@description` tags documenting purpose and capabilities
+- **Function Documentation**: Functions include `@param` and `@returns` tags with type information
+- **Inline Comments**: External function calls (Stripe API, storage methods, auth functions) are annotated with explanatory comments
+- **Key Documented Files**:
+  - `shared/schema.ts` - Database schema with field-level documentation
+  - `shared/models/auth.ts` - User types and feature access definitions
+  - `shared/models/subscription.ts` - Payment and subscription types
+  - `server/services/payment.ts` - Stripe integration with webhook handling
+  - `server/replit_integrations/auth/` - Complete auth integration documentation
+  - `client/src/hooks/` - All hooks with usage examples
+  - `client/src/pages/` - Page components with feature descriptions
+
 ## External Dependencies
 
 ### Database
