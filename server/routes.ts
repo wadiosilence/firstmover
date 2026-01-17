@@ -15,7 +15,8 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
   
-  app.get("/api/stats", async (req, res) => {
+  // Stats require authentication
+  app.get("/api/stats", isAuthenticated, async (req, res) => {
     try {
       const stats = await storage.getStats();
       res.json(stats);
@@ -25,6 +26,7 @@ export async function registerRoutes(
     }
   });
 
+  // Markets are public data
   app.get("/api/markets", async (req, res) => {
     try {
       const { platform, category, sort, limit } = req.query;
@@ -56,7 +58,8 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/bets", async (req, res) => {
+  // Bets require authentication - sensitive trading data
+  app.get("/api/bets", isAuthenticated, async (req, res) => {
     try {
       const { platform, accountAgeMin, accountAgeMax, accountAgeHoursMax, minBetSize, sortBy, sortOrder, limit, isFirstBet } = req.query;
       
@@ -80,7 +83,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/bets/:id", async (req, res) => {
+  app.get("/api/bets/:id", isAuthenticated, async (req, res) => {
     try {
       const bet = await storage.getBet(req.params.id);
       if (!bet) {
@@ -93,7 +96,8 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/users", async (req, res) => {
+  // Tracked users require authentication - sensitive user data
+  app.get("/api/users", isAuthenticated, async (req, res) => {
     try {
       const { platform } = req.query;
       
@@ -108,7 +112,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/users/:id", async (req, res) => {
+  app.get("/api/users/:id", isAuthenticated, async (req, res) => {
     try {
       const user = await storage.getTrackedUser(req.params.id);
       if (!user) {
@@ -581,8 +585,8 @@ export async function registerRoutes(
     }
   });
 
-  // Wallet cluster routes
-  app.get("/api/clusters", async (req, res) => {
+  // Wallet cluster routes - require authentication for sensitive data
+  app.get("/api/clusters", isAuthenticated, async (req, res) => {
     try {
       const clusters = await storage.getWalletClusters();
       res.json(clusters);
@@ -592,7 +596,7 @@ export async function registerRoutes(
     }
   });
   
-  app.get("/api/clusters/:id", async (req, res) => {
+  app.get("/api/clusters/:id", isAuthenticated, async (req, res) => {
     try {
       const cluster = await storage.getWalletCluster(req.params.id);
       if (!cluster) {
