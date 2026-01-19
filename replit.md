@@ -1,8 +1,8 @@
-# MarketPulse - Prediction Market Tracker
+# First Mover - Prediction Market Tracker
 
 ## Overview
 
-MarketPulse is a real-time dashboard application for tracking betting activity from new accounts on prediction markets like Polymarket and Kalshi. The application helps users identify trends and make smarter predictions by monitoring new user activity, bet patterns, and market movements.
+First Mover is a real-time dashboard application for tracking betting activity from new accounts on prediction markets like Polymarket and Kalshi. The application helps users identify trends and make smarter predictions by monitoring new user activity, bet patterns, and market movements.
 
 The system follows a data-focused dashboard design inspired by Linear, Robinhood, and TradingView, emphasizing information density, financial clarity, and real-time updates.
 

@@ -38,10 +38,10 @@ export default function Upgrade() {
   const { isPro, tier } = useSubscription();
 
   useEffect(() => {
-    document.title = "Upgrade to Pro - MarketPulse";
+    document.title = "Upgrade to Pro - First Mover";
     const metaDescription = document.querySelector('meta[name="description"]');
     if (metaDescription) {
-      metaDescription.setAttribute("content", "Upgrade to MarketPulse Pro for fresh accounts filter, unlimited alerts, CSV export, wallet clustering, and more.");
+      metaDescription.setAttribute("content", "Upgrade to First Mover Pro for fresh accounts filter, unlimited alerts, CSV export, wallet clustering, and more.");
     }
   }, []);
 
@@ -68,7 +68,7 @@ export default function Upgrade() {
             <div>
               <span className="font-semibold">You're a Pro member!</span>
               <p className="text-sm text-muted-foreground">
-                You have access to all MarketPulse features
+                You have access to all First Mover features
               </p>
             </div>
           </CardContent>

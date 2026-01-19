@@ -53,7 +53,7 @@ const FEATURE_INFO: Record<FeatureType, FeatureInfo> = {
   },
   apiAccess: {
     title: "API Access",
-    description: "Access the MarketPulse API to build your own integrations and automated trading strategies.",
+    description: "Access the First Mover API to build your own integrations and automated trading strategies.",
     icon: Code,
   },
   realTimeFeed: {
@@ -91,7 +91,7 @@ export function UpgradePrompt({ feature, open, onOpenChange }: UpgradePromptProp
         <div className="mt-4 p-4 rounded-lg bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/20">
           <div className="flex items-center gap-2 mb-2">
             <Crown className="w-5 h-5 text-amber-500" />
-            <span className="font-semibold">MarketPulse Pro</span>
+            <span className="font-semibold">First Mover Pro</span>
           </div>
           <ul className="text-sm text-muted-foreground space-y-1">
             <li>Fresh accounts filter (0-48h)</li>

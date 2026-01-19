@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { TrendingUp, Bell, Users, BarChart3, Zap, Shield } from "lucide-react";
+import { Bell, Users, BarChart3, Zap, Shield, TrendingUp } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function Landing() {
@@ -9,8 +9,8 @@ export default function Landing() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto flex h-14 items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold">MarketPulse</span>
+            <img src="/logo.png" alt="First Mover" className="h-6 w-6 object-contain" />
+            <span className="text-xl font-bold">First Mover</span>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -130,7 +130,7 @@ export default function Landing() {
 
         <footer className="border-t border-border py-8">
           <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-            <p>MarketPulse - Prediction Market Intelligence</p>
+            <p>First Mover - Prediction Market Intelligence</p>
           </div>
         </footer>
       </main>

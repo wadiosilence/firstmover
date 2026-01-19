@@ -18,7 +18,6 @@ import {
   Users,
   Settings,
   Bell,
-  Zap,
   Network,
   Shield,
 } from "lucide-react";
@@ -83,11 +82,13 @@ export function AppSidebar() {
     <Sidebar>
       <SidebarHeader className="p-4">
         <Link href="/" className="flex items-center gap-2">
-          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary">
-            <Zap className="w-4 h-4 text-primary-foreground" />
-          </div>
+          <img 
+            src="/logo.png" 
+            alt="First Mover" 
+            className="w-8 h-8 object-contain"
+          />
           <div className="flex flex-col">
-            <span className="text-lg font-semibold tracking-tight">MarketPulse</span>
+            <span className="text-lg font-semibold tracking-tight">First Mover</span>
             <span className="text-xs text-muted-foreground">Prediction Tracker</span>
           </div>
         </Link>

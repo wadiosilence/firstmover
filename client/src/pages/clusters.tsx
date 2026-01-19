@@ -212,7 +212,7 @@ function ProUpgradeOverlay() {
         <div className="p-4 rounded-lg bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/20 w-full">
           <div className="flex items-center gap-2 mb-2">
             <Crown className="w-5 h-5 text-amber-500" aria-hidden="true" />
-            <span className="font-semibold">MarketPulse Pro includes:</span>
+            <span className="font-semibold">First Mover Pro includes:</span>
           </div>
           <ul className="text-sm text-muted-foreground space-y-1 text-left">
             <li>Wallet clustering visualization</li>

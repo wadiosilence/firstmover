@@ -1,12 +1,12 @@
 /**
  * @file scripts/seed-stripe-products.ts
- * @description Creates MarketPulse Pro subscription product and prices in Stripe.
+ * @description Creates First Mover Pro subscription product and prices in Stripe.
  * 
  * Run this script in development to set up the Pro subscription:
  * npx tsx scripts/seed-stripe-products.ts
  * 
  * The script creates:
- * - MarketPulse Pro product with feature metadata
+ * - First Mover Pro product with feature metadata
  * - Monthly price ($29/month)
  * - Yearly price ($290/year - 2 months free)
  * 
@@ -23,11 +23,11 @@ async function seedProducts() {
   // Check if Pro product already exists
   console.log('Checking for existing Pro product...');
   const existingProducts = await stripe.products.search({ 
-    query: "name:'MarketPulse Pro'" 
+    query: "name:'First Mover Pro'" 
   });
   
   if (existingProducts.data.length > 0) {
-    console.log('MarketPulse Pro product already exists:', existingProducts.data[0].id);
+    console.log('First Mover Pro product already exists:', existingProducts.data[0].id);
     
     // List existing prices
     const prices = await stripe.prices.list({ 
@@ -46,10 +46,10 @@ async function seedProducts() {
   }
 
   // Create the Pro product
-  console.log('Creating MarketPulse Pro product...');
+  console.log('Creating First Mover Pro product...');
   const product = await stripe.products.create({
-    name: 'MarketPulse Pro',
-    description: 'Full access to MarketPulse prediction market intelligence platform',
+    name: 'First Mover Pro',
+    description: 'Full access to First Mover prediction market intelligence platform',
     metadata: {
       tier: 'pro',
       features: JSON.stringify([
