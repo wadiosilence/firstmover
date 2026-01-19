@@ -16,9 +16,12 @@
 import express, { type Request, Response, NextFunction } from "express";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import { runMigrations } from "stripe-replit-sync";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { getStripeSync, isStripeConfigured } from "./stripeClient";
+import { WebhookHandlers } from "./webhookHandlers";
 
 const app = express();
 const httpServer = createServer(app);
@@ -99,8 +102,100 @@ app.use(globalLimiter);
 app.use("/api", apiLimiter);
 
 /**
+ * Initialize Stripe schema and sync data on startup.
+ * This is called before registering routes to ensure
+ * the stripe schema tables exist for querying.
+ */
+async function initStripe() {
+  const databaseUrl = process.env.DATABASE_URL;
+
+  if (!databaseUrl) {
+    log("DATABASE_URL not set, skipping Stripe initialization", "stripe");
+    return;
+  }
+
+  // Check if Stripe is configured via Replit connection
+  const stripeConfigured = await isStripeConfigured();
+  if (!stripeConfigured) {
+    log("Stripe not configured, skipping initialization", "stripe");
+    return;
+  }
+
+  try {
+    log("Initializing Stripe schema...", "stripe");
+    await runMigrations({ databaseUrl });
+    log("Stripe schema ready", "stripe");
+
+    // Get StripeSync instance
+    const stripeSync = await getStripeSync();
+
+    // Set up managed webhook
+    log("Setting up managed webhook...", "stripe");
+    const webhookBaseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
+    try {
+      const result = await stripeSync.findOrCreateManagedWebhook(
+        `${webhookBaseUrl}/api/stripe/webhook`
+      );
+      if (result && result.webhook) {
+        log(`Webhook configured: ${result.webhook.url}`, "stripe");
+      } else {
+        log("Webhook created (no URL returned)", "stripe");
+      }
+    } catch (webhookError) {
+      log("Could not set up managed webhook, will use existing webhook endpoint", "stripe");
+      console.error("Webhook setup error:", webhookError);
+    }
+
+    // Sync all existing Stripe data in background
+    log("Starting Stripe data sync...", "stripe");
+    stripeSync.syncBackfill()
+      .then(() => {
+        log("Stripe data synced", "stripe");
+      })
+      .catch((err: any) => {
+        console.error("Error syncing Stripe data:", err);
+      });
+  } catch (error) {
+    console.error("Failed to initialize Stripe:", error);
+    // Don't throw - allow app to start without Stripe
+  }
+}
+
+/**
+ * Register Stripe webhook route BEFORE express.json() middleware.
+ * This is critical - webhook needs raw Buffer, not parsed JSON.
+ */
+app.post(
+  '/api/stripe/webhook',
+  express.raw({ type: 'application/json' }),
+  async (req, res) => {
+    const signature = req.headers['stripe-signature'];
+
+    if (!signature) {
+      return res.status(400).json({ error: 'Missing stripe-signature' });
+    }
+
+    try {
+      const sig = Array.isArray(signature) ? signature[0] : signature;
+
+      // Validate that req.body is a Buffer
+      if (!Buffer.isBuffer(req.body)) {
+        console.error('STRIPE WEBHOOK ERROR: req.body is not a Buffer');
+        return res.status(500).json({ error: 'Webhook processing error' });
+      }
+
+      await WebhookHandlers.processWebhook(req.body as Buffer, sig);
+      res.status(200).json({ received: true });
+    } catch (error: any) {
+      console.error('Webhook error:', error.message);
+      res.status(400).json({ error: 'Webhook processing error' });
+    }
+  }
+);
+
+/**
  * Configure JSON body parser with raw body preservation.
- * Raw body is needed for Stripe webhook signature verification.
+ * Raw body is needed for legacy Stripe webhook handling.
  */
 app.use(
   express.json({
@@ -168,9 +263,12 @@ app.use((req, res, next) => {
 
 /**
  * Main application initialization.
- * Registers routes, sets up error handling, and starts the server.
+ * Initializes Stripe, registers routes, sets up error handling, and starts the server.
  */
 (async () => {
+  // Initialize Stripe schema and sync data
+  await initStripe();
+
   // registerRoutes: Registers all API routes and authentication
   // Input: HTTP server and Express app
   // Output: void (mutates app with route handlers)

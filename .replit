@@ -39,4 +39,10 @@ args = "npm run dev"
 waitForPort = 5000
 
 [agent]
-integrations = ["javascript_log_in_with_replit:2.0.0"]
+integrations = ["javascript_log_in_with_replit:2.0.0", "stripe:2.0.0"]
+
+[userenv]
+
+[userenv.shared]
+STRIPE_PRO_MONTHLY_PRICE_ID = "price_1SrH9BGgMrFGjTX3NOdXayyc"
+STRIPE_PRO_YEARLY_PRICE_ID = "price_1SrH9CGgMrFGjTX3IVgBD6Co"

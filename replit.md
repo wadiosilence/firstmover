@@ -66,7 +66,16 @@ The frontend follows a page-based structure with shared components:
   - Email Notifications
   - API Access
   - Up to 50 alerts (vs 3 for free)
-- **Payment Backend**: Stripe integration ready (requires STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET)
+- **Payment Backend**: Stripe integration via Replit Connection API (stripe-replit-sync)
+- **Stripe Architecture**:
+  - `server/stripeClient.ts` - Fetches credentials from Replit connection API
+  - `server/webhookHandlers.ts` - Processes Stripe webhooks with business logic
+  - `server/services/payment.ts` - Payment operations (checkout, cancel, reactivate)
+  - `scripts/seed-stripe-products.ts` - Creates Pro subscription product in Stripe
+- **Environment Variables**:
+  - `STRIPE_PRO_MONTHLY_PRICE_ID` - Monthly price ID from Stripe
+  - `STRIPE_PRO_YEARLY_PRICE_ID` - Yearly price ID from Stripe
+- **Stripe Data Sync**: stripe-replit-sync creates `stripe` schema tables and syncs products/prices/subscriptions
 - **Payment Routes**:
   - GET /api/subscription - Current subscription info
   - GET /api/subscription/plans - Available plans

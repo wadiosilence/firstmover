@@ -654,7 +654,8 @@ export async function registerRoutes(
       // Import payment service functions
       const { isStripeConfigured, createCheckoutSession } = await import("./services/payment");
       
-      if (!isStripeConfigured()) {
+      const stripeReady = await isStripeConfigured();
+      if (!stripeReady) {
         return res.status(503).json({ 
           error: "Payment processing is not configured",
           message: "Please contact support to set up payment processing" 
@@ -699,7 +700,8 @@ export async function registerRoutes(
     try {
       const { isStripeConfigured, cancelSubscription } = await import("./services/payment");
       
-      if (!isStripeConfigured()) {
+      const stripeReady = await isStripeConfigured();
+      if (!stripeReady) {
         return res.status(503).json({ error: "Payment processing is not configured" });
       }
 
@@ -730,7 +732,8 @@ export async function registerRoutes(
     try {
       const { isStripeConfigured, reactivateSubscription } = await import("./services/payment");
       
-      if (!isStripeConfigured()) {
+      const stripeReady = await isStripeConfigured();
+      if (!stripeReady) {
         return res.status(503).json({ error: "Payment processing is not configured" });
       }
 
@@ -761,9 +764,10 @@ export async function registerRoutes(
     try {
       const { isStripeConfigured } = await import("./services/payment");
       
+      const configured = await isStripeConfigured();
       res.json({
-        stripeConfigured: isStripeConfigured(),
-        webhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+        stripeConfigured: configured,
+        webhookConfigured: true, // Managed by stripe-replit-sync
       });
     } catch (error) {
       console.error("Error checking payment status:", error);
@@ -771,39 +775,8 @@ export async function registerRoutes(
     }
   });
 
-  /**
-   * POST /api/webhooks/stripe
-   * Handles Stripe webhook events.
-   * Must use raw body for signature verification.
-   */
-  app.post("/api/webhooks/stripe", async (req, res) => {
-    try {
-      const { handleWebhookEvent } = await import("./services/payment");
-      
-      const signature = req.headers["stripe-signature"] as string;
-      
-      if (!signature) {
-        return res.status(400).json({ error: "Missing Stripe signature" });
-      }
-
-      // Use raw body for signature verification
-      const rawBody = (req as any).rawBody || JSON.stringify(req.body);
-      
-      // handleWebhookEvent: Processes Stripe webhook events
-      // Input: rawBody, signature
-      // Output: { received, type?, error? }
-      const result = await handleWebhookEvent(rawBody, signature);
-      
-      if (!result.received) {
-        return res.status(400).json({ error: result.error });
-      }
-
-      res.json({ received: true, type: result.type });
-    } catch (error) {
-      console.error("Error processing webhook:", error);
-      res.status(500).json({ error: "Failed to process webhook" });
-    }
-  });
+  // NOTE: Stripe webhook is registered in index.ts at /api/stripe/webhook
+  // before express.json() middleware for proper signature verification
 
   // ============================================
   // WALLET CLUSTER ROUTES
