@@ -1,19 +1,22 @@
 /**
  * @file server/stripeClient.ts
- * @description Stripe client initialization using Replit connection API.
+ * @description Stripe client initialization with dual-mode support.
  * 
  * This module provides:
- * - Credential fetching from Replit's secure connection API
+ * - Primary: Credential fetching from Replit's secure connection API
+ * - Fallback: Environment variable support for self-hosted deployments
  * - Uncachable Stripe client for API operations
  * - StripeSync singleton for webhook processing and data sync
  * 
- * IMPORTANT: Never cache the Stripe client - always get a fresh instance.
- * The Replit connection API handles credential rotation automatically.
+ * PORTABILITY: This code works both on Replit and when self-hosted.
+ * On Replit, it uses the secure connection API for automatic credential management.
+ * When self-hosted, set STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY env vars.
  */
 
 import Stripe from 'stripe';
 
 let connectionSettings: any;
+let credentialsCache: { publishableKey: string; secretKey: string } | null = null;
 
 /**
  * Fetches Stripe credentials from Replit connection API.
@@ -22,7 +25,7 @@ let connectionSettings: any;
  * @returns Promise<{ publishableKey: string, secretKey: string }>
  * @throws Error if credentials cannot be fetched
  */
-async function getCredentials() {
+async function getCredentialsFromReplit() {
   const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
   const xReplitToken = process.env.REPL_IDENTITY
     ? 'repl ' + process.env.REPL_IDENTITY
@@ -30,8 +33,8 @@ async function getCredentials() {
       ? 'depl ' + process.env.WEB_REPL_RENEWAL
       : null;
 
-  if (!xReplitToken) {
-    throw new Error('X_REPLIT_TOKEN not found for repl/depl');
+  if (!hostname || !xReplitToken) {
+    throw new Error('Replit connection environment not available');
   }
 
   const connectorName = 'stripe';
@@ -50,6 +53,10 @@ async function getCredentials() {
     }
   });
 
+  if (!response.ok) {
+    throw new Error(`Replit connection API returned ${response.status}`);
+  }
+
   const data = await response.json();
   
   connectionSettings = data.items?.[0];
@@ -62,6 +69,49 @@ async function getCredentials() {
     publishableKey: connectionSettings.settings.publishable,
     secretKey: connectionSettings.settings.secret,
   };
+}
+
+/**
+ * Fetches Stripe credentials from environment variables.
+ * Used as fallback when running outside Replit.
+ * 
+ * @returns { publishableKey: string, secretKey: string }
+ * @throws Error if required environment variables are missing
+ */
+function getCredentialsFromEnv() {
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY;
+
+  if (!secretKey) {
+    throw new Error('STRIPE_SECRET_KEY environment variable not set');
+  }
+
+  return {
+    publishableKey: publishableKey || '',
+    secretKey,
+  };
+}
+
+/**
+ * Gets Stripe credentials using the best available method.
+ * Priority: 1) Replit connection API  2) Environment variables
+ * 
+ * @returns Promise<{ publishableKey: string, secretKey: string }>
+ */
+async function getCredentials() {
+  try {
+    return await getCredentialsFromReplit();
+  } catch (replitError) {
+    try {
+      const envCreds = getCredentialsFromEnv();
+      console.log('[stripe] Using environment variable credentials (self-hosted mode)');
+      return envCreds;
+    } catch (envError) {
+      throw new Error(
+        'Stripe not configured. Either connect Stripe in Replit, or set STRIPE_SECRET_KEY environment variable.'
+      );
+    }
+  }
 }
 
 /**
@@ -104,6 +154,9 @@ let stripeSync: any = null;
  * Gets the StripeSync singleton for webhook processing and data sync.
  * Creates the instance on first call, reuses on subsequent calls.
  * 
+ * Note: StripeSync is Replit-specific. When self-hosted, you'll need
+ * to handle webhooks manually or use a different solution.
+ * 
  * @returns Promise<StripeSync> - StripeSync instance
  */
 export async function getStripeSync() {
@@ -123,7 +176,7 @@ export async function getStripeSync() {
 }
 
 /**
- * Checks if Stripe is properly configured via Replit connection.
+ * Checks if Stripe is properly configured (via Replit or env vars).
  * 
  * @returns Promise<boolean> - True if Stripe credentials are available
  */
@@ -133,5 +186,25 @@ export async function isStripeConfigured(): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Returns which credential source is being used.
+ * Useful for debugging and admin panels.
+ * 
+ * @returns Promise<'replit' | 'env' | 'none'>
+ */
+export async function getCredentialSource(): Promise<'replit' | 'env' | 'none'> {
+  try {
+    await getCredentialsFromReplit();
+    return 'replit';
+  } catch {
+    try {
+      getCredentialsFromEnv();
+      return 'env';
+    } catch {
+      return 'none';
+    }
   }
 }

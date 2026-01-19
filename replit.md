@@ -67,8 +67,12 @@ The frontend follows a page-based structure with shared components:
   - API Access
   - Up to 50 alerts (vs 3 for free)
 - **Payment Backend**: Stripe integration via Replit Connection API (stripe-replit-sync)
+- **Portability**: Stripe client supports dual-mode credentials:
+  - On Replit: Uses secure connection API (automatic credential management)
+  - Self-hosted: Falls back to `STRIPE_SECRET_KEY` and `STRIPE_PUBLISHABLE_KEY` env vars
+  - Note: When self-hosted, replace stripe-replit-sync with standard Stripe webhook handling
 - **Stripe Architecture**:
-  - `server/stripeClient.ts` - Fetches credentials from Replit connection API
+  - `server/stripeClient.ts` - Dual-mode credentials (Replit API or env vars)
   - `server/webhookHandlers.ts` - Processes Stripe webhooks with business logic
   - `server/services/payment.ts` - Payment operations (checkout, cancel, reactivate)
   - `scripts/seed-stripe-products.ts` - Creates Pro subscription product in Stripe
