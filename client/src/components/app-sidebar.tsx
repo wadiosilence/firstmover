@@ -88,7 +88,7 @@ export function AppSidebar() {
             className="w-8 h-8 object-contain"
           />
           <div className="flex flex-col">
-            <span className="text-lg font-semibold tracking-tight">First Mover</span>
+            <img src="/logo-text.png" alt="First Mover" className="h-4 object-contain invert dark:invert-0" />
             <span className="text-xs text-muted-foreground">Prediction Tracker</span>
           </div>
         </Link>

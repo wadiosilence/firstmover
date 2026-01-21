@@ -10,7 +10,7 @@ export default function Landing() {
         <div className="container mx-auto flex h-14 items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-2">
             <img src="/logo.png" alt="First Mover" className="h-6 w-6 object-contain" />
-            <span className="text-xl font-bold">First Mover</span>
+            <img src="/logo-text.png" alt="First Mover" className="h-4 object-contain invert dark:invert-0" />
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
