@@ -88,7 +88,7 @@ export function AppSidebar() {
             className="w-10 h-10 object-contain"
           />
           <div className="flex flex-col">
-            <span style={{ fontFamily: 'Oswald, sans-serif' }} className="text-xl font-bold tracking-tight">FirstMover</span>
+            <span style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-xl font-bold tracking-tight">FirstMover</span>
             <span className="text-xs text-muted-foreground">Prediction Tracker</span>
           </div>
         </Link>

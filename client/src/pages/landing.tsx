@@ -10,7 +10,7 @@ export default function Landing() {
         <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-2">
             <img src="/logo.png" alt="First Mover" className="h-10 w-10 object-contain" />
-            <span style={{ fontFamily: 'Oswald, sans-serif' }} className="text-2xl font-bold tracking-tight">FirstMover</span>
+            <span style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-2xl font-bold tracking-tight">FirstMover</span>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
