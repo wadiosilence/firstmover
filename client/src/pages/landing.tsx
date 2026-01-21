@@ -29,8 +29,7 @@ export default function Landing() {
               <span className="text-primary">Prediction Markets</span>
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-              Monitor new account activity on Polymarket and Kalshi. Identify patterns, 
-              follow high-signal traders, and get alerts when fresh accounts make big moves.
+              New accounts placing large bets often signal informed trading. FirstMover monitors Polymarket and Kalshi automatically, surfacing patterns and alerting you when fresh accounts make big moves.
             </p>
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Button size="lg" asChild data-testid="button-login-hero">
@@ -45,9 +44,12 @@ export default function Landing() {
 
         <section className="container mx-auto px-4 py-16">
           <div className="mx-auto max-w-5xl">
-            <h2 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-center text-2xl font-bold mb-12">
+            <h2 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-center text-2xl font-bold mb-4">
               Why Track New Accounts?
             </h2>
+            <p className="text-center text-muted-foreground mb-12">
+              Every bet is on-chain, but spotting patterns takes time. FirstMover takes care of this for you.
+            </p>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               <Card className="hover-elevate">
                 <CardContent className="pt-6">
@@ -65,8 +67,7 @@ export default function Landing() {
                   <Bell className="h-10 w-10 text-primary mb-4" />
                   <h3 className="font-semibold text-lg mb-2">Smart Alerts</h3>
                   <p className="text-sm text-muted-foreground">
-                    Set compound alerts: "Notify me when accounts under 24 hours old 
-                    place bets over $10K on political markets."
+                    Set custom alerts: "Notify me when accounts under 24 hours old place bets over $10K on political markets." Get signals without constant monitoring.
                   </p>
                 </CardContent>
               </Card>
@@ -98,8 +99,7 @@ export default function Landing() {
                   <TrendingUp className="h-10 w-10 text-primary mb-4" />
                   <h3 className="font-semibold text-lg mb-2">Market Intelligence</h3>
                   <p className="text-sm text-muted-foreground">
-                    See which markets are attracting new account activity. 
-                    Spot trends before they show up in the odds.
+                    See which markets are attracting fresh account activity. Spot emerging trends before they move the odds.
                   </p>
                 </CardContent>
               </Card>
@@ -121,7 +121,7 @@ export default function Landing() {
         <section className="container mx-auto px-4 py-16 text-center">
           <h2 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-2xl font-bold mb-4">Ready to find the signal?</h2>
           <p className="text-muted-foreground mb-8">
-            Join traders using new account data to inform their predictions.
+            Join traders using fresh account tracking to stay ahead of market moves.
           </p>
           <Button size="lg" asChild data-testid="button-login-cta">
             <a href="/api/login">Get Started Free</a>
