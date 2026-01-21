@@ -24,7 +24,7 @@ export default function Landing() {
       <main className="pt-16">
         <section className="container mx-auto px-4 py-24 md:py-32">
           <div className="mx-auto max-w-4xl text-center">
-            <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+            <h1 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
               Track Smart Money on{" "}
               <span className="text-primary">Prediction Markets</span>
             </h1>
@@ -45,7 +45,7 @@ export default function Landing() {
 
         <section className="container mx-auto px-4 py-16">
           <div className="mx-auto max-w-5xl">
-            <h2 className="text-center text-2xl font-bold mb-12">
+            <h2 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-center text-2xl font-bold mb-12">
               Why Track New Accounts?
             </h2>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -119,7 +119,7 @@ export default function Landing() {
         </section>
 
         <section className="container mx-auto px-4 py-16 text-center">
-          <h2 className="text-2xl font-bold mb-4">Ready to find the signal?</h2>
+          <h2 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-2xl font-bold mb-4">Ready to find the signal?</h2>
           <p className="text-muted-foreground mb-8">
             Join traders using new account data to inform their predictions.
           </p>
