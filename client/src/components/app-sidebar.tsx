@@ -81,14 +81,14 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-3">
           <img 
             src="/logo.png" 
             alt="First Mover" 
-            className="w-8 h-8 object-contain"
+            className="w-10 h-10 object-contain"
           />
-          <div className="flex flex-col">
-            <img src="/logo-text.png" alt="First Mover" className="h-4 object-contain invert dark:invert-0" />
+          <div className="flex flex-col gap-0.5">
+            <img src="/logo-text.png" alt="First Mover" className="h-5 object-contain invert dark:invert-0" />
             <span className="text-xs text-muted-foreground">Prediction Tracker</span>
           </div>
         </Link>
