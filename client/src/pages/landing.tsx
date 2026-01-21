@@ -7,10 +7,10 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4">
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="First Mover" className="h-10 w-10 object-contain" />
-            <img src="/logo-text.png" alt="First Mover" className="h-7 object-contain invert dark:invert-0" />
+        <div className="container mx-auto flex h-28 items-center justify-between gap-4 px-4">
+          <div className="flex items-center gap-4">
+            <img src="/logo.png" alt="First Mover" style={{ height: '100px', width: '100px' }} className="object-contain" />
+            <img src="/logo-text.png" alt="First Mover" style={{ height: '50px' }} className="object-contain invert dark:invert-0" />
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -21,7 +21,7 @@ export default function Landing() {
         </div>
       </nav>
 
-      <main className="pt-16">
+      <main className="pt-28">
         <section className="container mx-auto px-4 py-24 md:py-32">
           <div className="mx-auto max-w-4xl text-center">
             <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">

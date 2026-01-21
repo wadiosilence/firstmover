@@ -81,15 +81,16 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
-        <Link href="/" className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-4">
           <img 
             src="/logo.png" 
             alt="First Mover" 
-            className="w-12 h-12 object-contain"
+            style={{ width: '100px', height: '100px' }}
+            className="object-contain"
           />
-          <div className="flex flex-col gap-0.5">
-            <img src="/logo-text.png" alt="First Mover" className="h-7 object-contain invert dark:invert-0" />
-            <span className="text-xs text-muted-foreground">Prediction Tracker</span>
+          <div className="flex flex-col gap-1">
+            <img src="/logo-text.png" alt="First Mover" style={{ height: '50px' }} className="object-contain invert dark:invert-0" />
+            <span className="text-sm text-muted-foreground">Prediction Tracker</span>
           </div>
         </Link>
       </SidebarHeader>
