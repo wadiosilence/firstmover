@@ -24,7 +24,7 @@ export default function Landing() {
       <main className="pt-16">
         <section className="container mx-auto px-4 py-24 md:py-32">
           <div className="mx-auto max-w-4xl text-center">
-            <h1 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+            <h1 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
               Track Smart Money on{" "}
               <span className="text-primary">Prediction Markets</span>
             </h1>
