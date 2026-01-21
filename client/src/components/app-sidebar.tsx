@@ -81,7 +81,7 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
-        <Link href="/" className="flex items-center gap-4">
+        <Link href="/" className="flex items-center gap-2">
           <img 
             src="/logo.png" 
             alt="First Mover" 
@@ -89,7 +89,7 @@ export function AppSidebar() {
             className="object-contain"
           />
           <div className="flex flex-col gap-1">
-            <img src="/logo-text.png" alt="First Mover" style={{ height: '50px' }} className="object-contain invert dark:invert-0" />
+            <img src="/logo-text.png" alt="First Mover" style={{ height: '100px' }} className="object-contain invert dark:invert-0" />
             <span className="text-sm text-muted-foreground">Prediction Tracker</span>
           </div>
         </Link>
