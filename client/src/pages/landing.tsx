@@ -57,16 +57,60 @@ export default function Landing() {
             <p className="text-muted-foreground mb-8">
               Join our waitlist to be the first to know when we open up access.
             </p>
-            {/* Mailchimp Form Container - Replace inner content with embed code */}
-            <div 
-              id="mailchimp-form-container" 
-              className="bg-card border border-border rounded-lg p-6"
-              data-testid="container-mailchimp-form"
+            {/* Mailchimp Signup Form */}
+            <form 
+              action="https://firstmover.us7.list-manage.com/subscribe/post?u=819512222103b304769f83f40&amp;id=fbe20263b0&amp;f_id=00f4c6e1f0" 
+              method="post" 
+              id="mc-embedded-subscribe-form" 
+              name="mc-embedded-subscribe-form" 
+              target="_blank"
+              className="bg-card border border-border rounded-lg p-6 space-y-4"
+              data-testid="form-mailchimp"
             >
-              <p className="text-sm text-muted-foreground">
-                [Mailchimp embedded form will be placed here]
-              </p>
-            </div>
+              <div className="space-y-2">
+                <label htmlFor="mce-FNAME" className="text-sm font-medium text-foreground">
+                  First Name
+                </label>
+                <input 
+                  type="text" 
+                  name="FNAME" 
+                  id="mce-FNAME" 
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                  placeholder="Your first name"
+                  data-testid="input-fname"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <label htmlFor="mce-EMAIL" className="text-sm font-medium text-foreground">
+                  Email Address <span className="text-destructive">*</span>
+                </label>
+                <input 
+                  type="email" 
+                  name="EMAIL" 
+                  id="mce-EMAIL" 
+                  required
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                  placeholder="you@example.com"
+                  data-testid="input-email"
+                />
+              </div>
+              
+              {/* Anti-spam honeypot - keep this hidden */}
+              <div style={{ position: "absolute", left: "-5000px" }} aria-hidden="true">
+                <input type="text" name="b_819512222103b304769f83f40_fbe20263b0" tabIndex={-1} defaultValue="" />
+              </div>
+              
+              <button 
+                type="submit" 
+                name="subscribe" 
+                id="mc-embedded-subscribe"
+                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover-elevate active-elevate-2 h-9 px-4 py-2 w-full"
+                data-testid="button-subscribe"
+              >
+                Get Notified
+              </button>
+            </form>
           </div>
         </section>
 
