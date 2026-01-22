@@ -29,12 +29,12 @@ export default function Login() {
               Beta Access
             </CardTitle>
             <CardDescription>
-              Sign in with your Replit account to access the beta. You must be on the invite list to proceed.
+              Sign in with email, Google, GitHub, or Apple to access the beta. You must be on the invite list to proceed.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button size="lg" className="w-full" asChild data-testid="button-login">
-              <a href="/api/login">Sign in with Replit</a>
+              <a href="/api/login">Sign In</a>
             </Button>
             <div className="text-center">
               <a 
