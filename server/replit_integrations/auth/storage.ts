@@ -13,45 +13,28 @@
  * User records are created on first login and updated on subsequent logins.
  */
 
-import { users, type User, type UpsertUser } from "@shared/models/auth";
+import { users, allowlist, type User, type UpsertUser, type Allowlist, type InsertAllowlist } from "@shared/models/auth";
 import { db } from "../../db";
-import { eq } from "drizzle-orm";
+import { eq, desc, and, ne } from "drizzle-orm";
 
 /**
  * Interface for auth storage operations.
  * IMPORTANT: These methods are mandatory for Replit Auth.
  */
 export interface IAuthStorage {
-  /**
-   * Retrieves a user by their ID.
-   * 
-   * @param id - User ID (OIDC subject claim)
-   * @returns Promise<User | undefined> - User record or undefined
-   */
   getUser(id: string): Promise<User | undefined>;
-  
-  /**
-   * Creates or updates a user from OIDC claims.
-   * 
-   * @param user - User data from OIDC claims
-   * @returns Promise<User> - Created or updated user record
-   */
   upsertUser(user: UpsertUser): Promise<User>;
 }
 
 /**
  * Auth storage implementation using Drizzle ORM.
- * Provides database operations for user management.
+ * Provides database operations for user management and beta allowlist.
  */
 class AuthStorage implements IAuthStorage {
   /**
    * Retrieves a user by their ID from the database.
-   * 
-   * @param id - User ID (OIDC subject claim)
-   * @returns Promise<User | undefined> - User record or undefined if not found
    */
   async getUser(id: string): Promise<User | undefined> {
-    // db.select: Queries users table with Drizzle ORM
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
@@ -59,16 +42,8 @@ class AuthStorage implements IAuthStorage {
   /**
    * Creates a new user or updates existing user.
    * Uses PostgreSQL UPSERT (INSERT ... ON CONFLICT DO UPDATE).
-   * 
-   * On conflict (existing user):
-   * - Updates all provided fields
-   * - Sets updatedAt to current timestamp
-   * 
-   * @param userData - User data from OIDC claims
-   * @returns Promise<User> - Created or updated user record
    */
   async upsertUser(userData: UpsertUser): Promise<User> {
-    // db.insert: Inserts user with upsert on ID conflict
     const [user] = await db
       .insert(users)
       .values(userData)
@@ -81,6 +56,66 @@ class AuthStorage implements IAuthStorage {
       })
       .returning();
     return user;
+  }
+
+  // ============================================
+  // ALLOWLIST OPERATIONS
+  // ============================================
+
+  /**
+   * Checks if an email is in the allowlist and not revoked.
+   */
+  async checkAllowlist(email: string): Promise<Allowlist | undefined> {
+    const [entry] = await db
+      .select()
+      .from(allowlist)
+      .where(and(eq(allowlist.email, email.toLowerCase()), ne(allowlist.status, "revoked")));
+    return entry;
+  }
+
+  /**
+   * Marks an allowlist entry as accepted on first login.
+   */
+  async markAllowlistAccepted(email: string): Promise<void> {
+    await db
+      .update(allowlist)
+      .set({ status: "accepted", acceptedAt: new Date(), updatedAt: new Date() })
+      .where(eq(allowlist.email, email.toLowerCase()));
+  }
+
+  /**
+   * Gets all allowlist entries for admin panel.
+   */
+  async getAllowlist(): Promise<Allowlist[]> {
+    return db.select().from(allowlist).orderBy(desc(allowlist.createdAt));
+  }
+
+  /**
+   * Adds an email to the allowlist.
+   */
+  async addToAllowlist(data: InsertAllowlist): Promise<Allowlist> {
+    const [entry] = await db
+      .insert(allowlist)
+      .values({ ...data, email: data.email.toLowerCase() })
+      .returning();
+    return entry;
+  }
+
+  /**
+   * Updates an allowlist entry status.
+   */
+  async updateAllowlistStatus(id: string, status: "pending" | "accepted" | "revoked"): Promise<void> {
+    await db
+      .update(allowlist)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(allowlist.id, id));
+  }
+
+  /**
+   * Removes an entry from the allowlist.
+   */
+  async removeFromAllowlist(id: string): Promise<void> {
+    await db.delete(allowlist).where(eq(allowlist.id, id));
   }
 }
 

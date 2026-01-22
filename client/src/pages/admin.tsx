@@ -28,7 +28,12 @@ import {
   MoreHorizontal,
   X,
   Check,
-  Clock
+  Clock,
+  Mail,
+  UserCheck,
+  UserX,
+  Trash2,
+  Plus
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -112,6 +117,16 @@ interface AuditLog {
   createdAt: string | null;
 }
 
+interface AllowlistEntry {
+  id: string;
+  email: string;
+  status: "pending" | "accepted" | "revoked";
+  notes: string | null;
+  invitedByEmail: string | null;
+  acceptedAt: string | null;
+  createdAt: string | null;
+}
+
 export default function Admin() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
@@ -122,6 +137,9 @@ export default function Admin() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [giftDuration, setGiftDuration] = useState<string>("30");
   const [giftNotes, setGiftNotes] = useState("");
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteNotes, setInviteNotes] = useState("");
 
   const { data: metrics, isLoading: metricsLoading } = useQuery<AdminMetrics>({
     queryKey: ["/api/admin/metrics"],
@@ -152,6 +170,15 @@ export default function Admin() {
     queryFn: async () => {
       const res = await fetch("/api/admin/audit-logs?limit=10", { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch audit logs");
+      return res.json();
+    },
+  });
+
+  const { data: allowlist, isLoading: allowlistLoading } = useQuery<AllowlistEntry[]>({
+    queryKey: ["/api/admin/allowlist"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/allowlist", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch allowlist");
       return res.json();
     },
   });
@@ -197,6 +224,62 @@ export default function Admin() {
     },
     onError: () => {
       toast({ title: "Failed to update role", description: "Please try again", variant: "destructive" });
+    },
+  });
+
+  const inviteMutation = useMutation({
+    mutationFn: async ({ email, notes }: { email: string; notes?: string }) => {
+      return apiRequest("POST", "/api/admin/allowlist", { email, notes });
+    },
+    onSuccess: () => {
+      toast({ title: "Invite sent", description: "User can now sign in" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/allowlist"] });
+      setInviteModalOpen(false);
+      setInviteEmail("");
+      setInviteNotes("");
+    },
+    onError: (error: any) => {
+      const message = error?.message?.includes("already") ? "Email already in allowlist" : "Please try again";
+      toast({ title: "Failed to add invite", description: message, variant: "destructive" });
+    },
+  });
+
+  const revokeInviteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("PATCH", `/api/admin/allowlist/${id}`, { status: "revoked" });
+    },
+    onSuccess: () => {
+      toast({ title: "Invite revoked", description: "User can no longer sign in" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/allowlist"] });
+    },
+    onError: () => {
+      toast({ title: "Failed to revoke invite", description: "Please try again", variant: "destructive" });
+    },
+  });
+
+  const reinstateInviteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("PATCH", `/api/admin/allowlist/${id}`, { status: "pending" });
+    },
+    onSuccess: () => {
+      toast({ title: "Invite reinstated", description: "User can now sign in again" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/allowlist"] });
+    },
+    onError: () => {
+      toast({ title: "Failed to reinstate invite", description: "Please try again", variant: "destructive" });
+    },
+  });
+
+  const deleteInviteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest("DELETE", `/api/admin/allowlist/${id}`);
+    },
+    onSuccess: () => {
+      toast({ title: "Invite deleted" });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/allowlist"] });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete invite", description: "Please try again", variant: "destructive" });
     },
   });
 
@@ -534,6 +617,126 @@ export default function Admin() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Mail className="h-5 w-5" />
+                Beta Access List
+              </CardTitle>
+              <CardDescription>
+                Manage who can sign up during invite-only beta
+              </CardDescription>
+            </div>
+            <Button onClick={() => setInviteModalOpen(true)} data-testid="button-add-invite">
+              <Plus className="h-4 w-4 mr-2" />
+              Invite User
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {allowlistLoading ? (
+            <div className="space-y-2">
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={i} className="h-12" />
+              ))}
+            </div>
+          ) : allowlist && allowlist.length > 0 ? (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Invited By</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="w-[100px]"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allowlist.map((entry) => (
+                    <TableRow key={entry.id} data-testid={`row-invite-${entry.id}`}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-medium">{entry.email}</span>
+                        </div>
+                        {entry.notes && (
+                          <p className="text-xs text-muted-foreground mt-1">{entry.notes}</p>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge 
+                          variant={
+                            entry.status === "accepted" ? "default" : 
+                            entry.status === "revoked" ? "destructive" : 
+                            "secondary"
+                          }
+                        >
+                          {entry.status === "accepted" && <UserCheck className="h-3 w-3 mr-1" />}
+                          {entry.status === "revoked" && <UserX className="h-3 w-3 mr-1" />}
+                          {entry.status === "pending" && <Clock className="h-3 w-3 mr-1" />}
+                          {entry.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {entry.invitedByEmail || "—"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {formatDate(entry.createdAt)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          {entry.status !== "revoked" ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => revokeInviteMutation.mutate(entry.id)}
+                              title="Revoke access"
+                              data-testid={`button-revoke-invite-${entry.id}`}
+                            >
+                              <UserX className="h-4 w-4" />
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => reinstateInviteMutation.mutate(entry.id)}
+                              title="Reinstate access"
+                              data-testid={`button-reinstate-invite-${entry.id}`}
+                            >
+                              <UserCheck className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => deleteInviteMutation.mutate(entry.id)}
+                            title="Delete invite"
+                            data-testid={`button-delete-invite-${entry.id}`}
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <Mail className="h-10 w-10 text-muted-foreground/50 mb-3" />
+              <p className="text-sm text-muted-foreground">No beta invites yet</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Add email addresses to allow users to sign up
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {auditLogs && auditLogs.logs.length > 0 && (
         <Card>
           <CardHeader>
@@ -630,6 +833,65 @@ export default function Admin() {
                 <>
                   <Check className="h-4 w-4 mr-2" />
                   Gift Pro
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={inviteModalOpen} onOpenChange={setInviteModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mail className="h-5 w-5" />
+              Invite Beta User
+            </DialogTitle>
+            <DialogDescription>
+              Add an email to the beta access list. The user can then sign up with this email.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="invite-email">Email Address</Label>
+              <Input
+                id="invite-email"
+                type="email"
+                placeholder="user@example.com"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                data-testid="input-invite-email"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="invite-notes">Notes (optional)</Label>
+              <Textarea
+                id="invite-notes"
+                placeholder="e.g., Beta tester, Friend referral..."
+                value={inviteNotes}
+                onChange={(e) => setInviteNotes(e.target.value)}
+                data-testid="input-invite-notes"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInviteModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => inviteMutation.mutate({ email: inviteEmail, notes: inviteNotes || undefined })}
+              disabled={inviteMutation.isPending || !inviteEmail.includes("@")}
+              data-testid="button-confirm-invite"
+            >
+              {inviteMutation.isPending ? (
+                "Inviting..."
+              ) : (
+                <>
+                  <Check className="h-4 w-4 mr-2" />
+                  Add to List
                 </>
               )}
             </Button>

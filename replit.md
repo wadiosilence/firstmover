@@ -55,6 +55,22 @@ The frontend follows a page-based structure with shared components:
 - **First Bet Tracking**: Track and display first bets with "First Bet" badge, dedicated tab in Bet Feed
 - **Wallet Clustering**: Identify linked accounts via behavioral patterns (shared markets, similar timing, similar amounts)
 
+### Invite-Only Beta Access
+- **Allowlist System**: Only users with email in allowlist can sign up during beta
+- **Access Flow**:
+  1. Admin adds email to allowlist via Admin Panel > Beta Access List
+  2. User attempts to sign in with Replit Auth
+  3. Auth callback checks if email is in allowlist (or user already exists)
+  4. If found and not revoked, user can proceed; status updated to "accepted"
+  5. Users not in allowlist see "ACCESS_DENIED" error
+- **Allowlist Statuses**: pending (invited, not yet signed in), accepted (signed in), revoked (access removed)
+- **Admin Management**:
+  - GET /api/admin/allowlist - List all allowlist entries
+  - POST /api/admin/allowlist - Add email to allowlist
+  - PATCH /api/admin/allowlist/:id - Update status (revoke/reinstate)
+  - DELETE /api/admin/allowlist/:id - Remove entry entirely
+- **Database Table**: `allowlist` with email, status, notes, invitedBy, acceptedAt
+
 ### Subscription & Payment System
 - **Subscription Tiers**: Free and Pro ($29/mo) tiers with feature gating
 - **Feature Gating**: Soft-gating approach that shows users what they're missing with upgrade prompts

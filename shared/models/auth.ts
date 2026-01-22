@@ -163,6 +163,42 @@ export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = typeof auditLogs.$inferInsert;
 
 // ============================================
+// BETA ALLOWLIST TABLE
+// ============================================
+
+/**
+ * Allowlist status type.
+ * Controls whether an invite is pending, accepted, or revoked.
+ */
+export type AllowlistStatus = "pending" | "accepted" | "revoked";
+
+/**
+ * Beta allowlist table for invite-only access.
+ * Only users with an entry in this table can sign up/sign in.
+ * 
+ * Access flow:
+ * 1. Admin adds email to allowlist with "pending" status
+ * 2. User attempts login via Replit Auth
+ * 3. Auth callback checks if email is in allowlist
+ * 4. If found and not revoked, user can proceed
+ * 5. Status updated to "accepted" on first successful login
+ */
+export const allowlist = pgTable("allowlist", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").notNull().unique(),
+  status: varchar("status").$type<AllowlistStatus>().default("pending"),
+  notes: text("notes"),
+  invitedBy: varchar("invited_by"),
+  invitedByEmail: varchar("invited_by_email"),
+  acceptedAt: timestamp("accepted_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type Allowlist = typeof allowlist.$inferSelect;
+export type InsertAllowlist = typeof allowlist.$inferInsert;
+
+// ============================================
 // FEATURE ACCESS CONFIGURATION
 // ============================================
 

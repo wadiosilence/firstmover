@@ -420,4 +420,134 @@ export function registerAdminRoutes(app: Express): void {
       res.status(500).json({ error: "Failed to check admin status" });
     }
   });
+
+  // ============================================
+  // ALLOWLIST MANAGEMENT (Invite-Only Access)
+  // ============================================
+
+  /**
+   * GET /api/admin/allowlist
+   * Returns all allowlist entries for managing beta invites.
+   */
+  app.get("/api/admin/allowlist", isAuthenticated, isAdmin, async (_req, res) => {
+    try {
+      const entries = await authStorage.getAllowlist();
+      res.json(entries);
+    } catch (error) {
+      console.error("Error fetching allowlist:", error);
+      res.status(500).json({ error: "Failed to fetch allowlist" });
+    }
+  });
+
+  /**
+   * POST /api/admin/allowlist
+   * Adds an email to the allowlist for beta access.
+   * 
+   * Request body:
+   * - email: Email to invite
+   * - notes: Optional notes about the invite
+   */
+  app.post("/api/admin/allowlist", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const sessionUser = req.user as { claims?: { sub?: string; email?: string } };
+      const adminId = sessionUser?.claims?.sub;
+      const adminEmail = sessionUser?.claims?.email;
+      const { email, notes } = req.body as { email: string; notes?: string };
+      
+      if (!email || !email.includes("@")) {
+        return res.status(400).json({ error: "Valid email is required" });
+      }
+
+      const entry = await authStorage.addToAllowlist({
+        email: email.toLowerCase(),
+        notes,
+        invitedBy: adminId,
+        invitedByEmail: adminEmail,
+      });
+
+      await createAuditLog(
+        adminId!,
+        adminEmail || null,
+        "invite_user",
+        undefined,
+        email,
+        { notes },
+        req.ip
+      );
+
+      res.json(entry);
+    } catch (error: any) {
+      if (error?.code === "23505") {
+        return res.status(400).json({ error: "Email already in allowlist" });
+      }
+      console.error("Error adding to allowlist:", error);
+      res.status(500).json({ error: "Failed to add to allowlist" });
+    }
+  });
+
+  /**
+   * PATCH /api/admin/allowlist/:id
+   * Updates an allowlist entry status (revoke or reinstate).
+   * 
+   * Request body:
+   * - status: New status ("pending", "accepted", or "revoked")
+   */
+  app.patch("/api/admin/allowlist/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const sessionUser = req.user as { claims?: { sub?: string; email?: string } };
+      const adminId = sessionUser?.claims?.sub;
+      const adminEmail = sessionUser?.claims?.email;
+      const { status } = req.body as { status: "pending" | "accepted" | "revoked" };
+      
+      if (!status || !["pending", "accepted", "revoked"].includes(status)) {
+        return res.status(400).json({ error: "Valid status is required" });
+      }
+
+      await authStorage.updateAllowlistStatus(req.params.id, status);
+
+      await createAuditLog(
+        adminId!,
+        adminEmail || null,
+        status === "revoked" ? "revoke_invite" : "update_invite",
+        undefined,
+        undefined,
+        { entryId: req.params.id, status },
+        req.ip
+      );
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating allowlist:", error);
+      res.status(500).json({ error: "Failed to update allowlist entry" });
+    }
+  });
+
+  /**
+   * DELETE /api/admin/allowlist/:id
+   * Removes an entry from the allowlist entirely.
+   */
+  app.delete("/api/admin/allowlist/:id", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const sessionUser = req.user as { claims?: { sub?: string; email?: string } };
+      const adminId = sessionUser?.claims?.sub;
+      const adminEmail = sessionUser?.claims?.email;
+
+      await authStorage.removeFromAllowlist(req.params.id);
+
+      await createAuditLog(
+        adminId!,
+        adminEmail || null,
+        "delete_invite",
+        undefined,
+        undefined,
+        { entryId: req.params.id },
+        req.ip
+      );
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting from allowlist:", error);
+      res.status(500).json({ error: "Failed to delete from allowlist" });
+    }
+  });
 }
