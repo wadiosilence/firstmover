@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -18,6 +18,7 @@ import Settings from "@/pages/settings";
 import Upgrade from "@/pages/upgrade";
 import Admin from "@/pages/admin";
 import Landing from "@/pages/landing";
+import Login from "@/pages/login";
 import Privacy from "@/pages/privacy";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
@@ -60,6 +61,11 @@ function AuthenticatedApp() {
           <main className="flex-1 overflow-auto">
             <Router />
           </main>
+          <footer className="border-t border-border py-4 px-4">
+            <p className="text-center text-xs text-muted-foreground/70">
+              © 2026 Hyde & Larkin Ventures, LLC
+            </p>
+          </footer>
         </div>
       </div>
     </SidebarProvider>
@@ -77,10 +83,14 @@ function AppContent() {
     );
   }
 
-  // Privacy page is accessible without authentication
+  // Public pages accessible without authentication
+  // Authenticated users get redirected to dashboard from / and /login
   return (
     <Switch>
       <Route path="/privacy" component={Privacy} />
+      <Route path="/login">
+        {isAuthenticated ? <Redirect to="/" /> : <Login />}
+      </Route>
       <Route>
         {isAuthenticated ? <AuthenticatedApp /> : <Landing />}
       </Route>

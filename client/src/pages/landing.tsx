@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-2">
@@ -15,13 +15,13 @@ export default function Landing() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Button asChild data-testid="button-login-nav">
-              <a href="/api/login">Get Started</a>
+              <a href="/api/login">Start Tracking Free</a>
             </Button>
           </div>
         </div>
       </nav>
 
-      <main className="pt-16">
+      <main className="pt-16 flex-1">
         <section className="container mx-auto px-4 py-24 md:py-32">
           <div className="mx-auto max-w-4xl text-center">
             <h1 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
@@ -36,9 +36,37 @@ export default function Landing() {
                 <a href="/api/login">Start Tracking Free</a>
               </Button>
             </div>
-            <p className="mt-4 text-sm text-muted-foreground">
-              No credit card required
+            <div className="mt-4">
+              <a 
+                href="/login" 
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                data-testid="link-beta-login"
+              >
+                Beta Access Login
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Email Capture Section */}
+        <section className="container mx-auto px-4 py-16">
+          <div className="mx-auto max-w-xl text-center">
+            <h2 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-2xl font-bold mb-4">
+              Get notified when we launch
+            </h2>
+            <p className="text-muted-foreground mb-8">
+              Join our waitlist to be the first to know when we open up access.
             </p>
+            {/* Mailchimp Form Container - Replace inner content with embed code */}
+            <div 
+              id="mailchimp-form-container" 
+              className="bg-card border border-border rounded-lg p-6"
+              data-testid="container-mailchimp-form"
+            >
+              <p className="text-sm text-muted-foreground">
+                [Mailchimp embedded form will be placed here]
+              </p>
+            </div>
           </div>
         </section>
 
@@ -124,17 +152,21 @@ export default function Landing() {
             Join traders using fresh account tracking to stay ahead of market moves.
           </p>
           <Button size="lg" asChild data-testid="button-login-cta">
-            <a href="/api/login">Get Started Free</a>
+            <a href="/api/login">Start Tracking Free</a>
           </Button>
         </section>
-
-        <footer className="border-t border-border py-8">
-          <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-            <p className="mb-2">First Mover - Prediction Market Intelligence</p>
-            <a href="/privacy" className="text-primary hover:underline" data-testid="link-privacy">Privacy Policy</a>
-          </div>
-        </footer>
       </main>
+
+      <footer className="border-t border-border py-8">
+        <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
+          <p className="mb-2">
+            <a href="/privacy" className="hover:text-foreground transition-colors" data-testid="link-privacy">Privacy Policy</a>
+          </p>
+          <p className="text-xs text-muted-foreground/70">
+            © 2026 Hyde & Larkin Ventures, LLC
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

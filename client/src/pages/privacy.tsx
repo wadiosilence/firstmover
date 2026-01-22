@@ -143,7 +143,9 @@ export default function Privacy() {
 
       <footer className="border-t border-border py-8">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>First Mover - Prediction Market Intelligence</p>
+          <p className="text-xs text-muted-foreground/70">
+            © 2026 Hyde & Larkin Ventures, LLC
+          </p>
         </div>
       </footer>
     </div>

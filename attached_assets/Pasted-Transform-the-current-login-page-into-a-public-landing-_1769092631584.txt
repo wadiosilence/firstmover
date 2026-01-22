@@ -1,0 +1,62 @@
+Transform the current login page into a public landing page with beta access:
+Current state: The app shows a login page at the root URL (/).
+Goal: Convert this into a landing page that captures interest while maintaining authentication for beta users.
+Changes needed:
+
+Modify the homepage route (/) to show this layout when user is NOT authenticated:
+Hero Section:
+
+Keep the existing header with FirstMover logo and dark theme
+Replace "Get Started" button with two options:
+
+Primary CTA: "Start Tracking Free" (green button, same style as current)
+Secondary CTA: "Beta Access Login" (text link or subtle button below)
+
+
+The hero copy should remain:
+
+Headline: "Track Smart Money on Prediction Markets"
+Subheading: "New accounts placing large bets often signal informed trading. FirstMover monitors Polymarket and Kalshi automatically, surfacing patterns and alerting you when fresh accounts make big moves."
+
+
+
+Email Capture Section (below hero):
+
+Add a section titled: "Get notified when we launch"
+[PLACEHOLDER: I will provide Mailchimp embedded form HTML here - create a container that accepts a form embed]
+Style this section to match the dark theme
+
+Beta Access Login:
+
+The "Beta Access Login" button should link to /login (the existing login page)
+Keep all existing authentication logic intact
+
+
+Routing logic:
+
+IF user is authenticated → redirect from / to /dashboard (or main app view)
+IF user is NOT authenticated → show the new landing page at /
+Keep /login as a separate route for beta users
+
+
+Add footer to ALL pages:
+
+   © 2026 Hyde & Larkin Ventures, LLC
+
+Style: Small gray text, centered, bottom of page
+Should appear on landing page, login page, and authenticated pages
+
+
+Preserve existing functionality:
+
+Keep all current authentication, database, and app features
+Don't modify dashboard, alerts, or any authenticated routes
+Maintain current styling/theme
+
+
+
+Technical notes:
+
+Maintain existing middleware and auth checks
+Use conditional rendering based on authentication state
+Ensure responsive design matches current mobile/desktop layouts
