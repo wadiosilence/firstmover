@@ -46,3 +46,4 @@ integrations = ["javascript_log_in_with_replit:2.0.0", "stripe:2.0.0"]
 [userenv.shared]
 STRIPE_PRO_MONTHLY_PRICE_ID = "price_1SrH9BGgMrFGjTX3NOdXayyc"
 STRIPE_PRO_YEARLY_PRICE_ID = "price_1SrH9CGgMrFGjTX3IVgBD6Co"
+STRIPE_PUBLISHABLE_KEY = "pk_live_51KvPW2AsRflgYZWEOQ6wgMzUnCCZCqJN0ycAwXl63mfAMGzMY6cY3ye0yW3MQ0XcCx5IoBNcfzoiY7zRDKLQJnW000kR93oAta"
