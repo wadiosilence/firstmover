@@ -18,6 +18,7 @@ import Settings from "@/pages/settings";
 import Upgrade from "@/pages/upgrade";
 import Admin from "@/pages/admin";
 import Landing from "@/pages/landing";
+import Privacy from "@/pages/privacy";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
 
@@ -76,7 +77,15 @@ function AppContent() {
     );
   }
 
-  return isAuthenticated ? <AuthenticatedApp /> : <Landing />;
+  // Privacy page is accessible without authentication
+  return (
+    <Switch>
+      <Route path="/privacy" component={Privacy} />
+      <Route>
+        {isAuthenticated ? <AuthenticatedApp /> : <Landing />}
+      </Route>
+    </Switch>
+  );
 }
 
 function App() {

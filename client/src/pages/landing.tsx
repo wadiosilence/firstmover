@@ -130,7 +130,8 @@ export default function Landing() {
 
         <footer className="border-t border-border py-8">
           <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-            <p>First Mover - Prediction Market Intelligence</p>
+            <p className="mb-2">First Mover - Prediction Market Intelligence</p>
+            <a href="/privacy" className="text-primary hover:underline" data-testid="link-privacy">Privacy Policy</a>
           </div>
         </footer>
       </main>

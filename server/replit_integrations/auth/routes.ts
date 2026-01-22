@@ -12,6 +12,7 @@
 import type { Express } from "express";
 import { authStorage } from "./storage";
 import { isAuthenticated } from "./replitAuth";
+import { sanitizeUserForClient } from "@shared/models/auth";
 
 /**
  * Registers auth-specific API routes on the Express app.
@@ -41,7 +42,13 @@ export function registerAuthRoutes(app: Express): void {
       // IMPORTANT: Don't use req.user for role/subscription - it only has OIDC claims
       // authStorage.getUser: Fetches user by ID from users table
       const user = await authStorage.getUser(userId);
-      res.json(user);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Sanitize response to remove sensitive fields (Stripe IDs, admin notes)
+      res.json(sanitizeUserForClient(user));
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });

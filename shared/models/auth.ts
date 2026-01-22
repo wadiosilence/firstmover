@@ -95,6 +95,45 @@ export const users = pgTable("users", {
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
+/**
+ * Sanitized user type for public API responses.
+ * Excludes sensitive fields like Stripe IDs, internal admin notes, and referral data.
+ * 
+ * Excluded fields:
+ * - stripeCustomerId/stripeSubscriptionId: Internal payment identifiers
+ * - giftedBy/giftNotes: Internal admin information
+ * - referralCode: Could be exploited if exposed
+ * - referredBy: User relationship data
+ */
+export type PublicUser = Omit<User, 
+  | 'stripeCustomerId' 
+  | 'stripeSubscriptionId' 
+  | 'giftedBy' 
+  | 'giftNotes'
+  | 'referralCode'
+  | 'referredBy'
+>;
+
+/**
+ * Sanitizes a User object for public API responses.
+ * Removes sensitive fields that shouldn't be exposed to clients.
+ * 
+ * @param user - Full user object from database
+ * @returns Sanitized user object safe for client consumption
+ */
+export function sanitizeUserForClient(user: User): PublicUser {
+  const { 
+    stripeCustomerId, 
+    stripeSubscriptionId, 
+    giftedBy, 
+    giftNotes,
+    referralCode,
+    referredBy,
+    ...publicUser 
+  } = user;
+  return publicUser;
+}
+
 // ============================================
 // AUDIT LOGS TABLE
 // ============================================
