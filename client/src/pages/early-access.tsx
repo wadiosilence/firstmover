@@ -157,12 +157,15 @@ export default function EarlyAccessPage() {
                       Reserve Your Spot
                     </h3>
                     
+                    {/* Hidden iframe for form submission */}
+                    <iframe name="mc-hidden-iframe" style={{ display: "none" }} title="Mailchimp submission" />
+                    
                     <form 
                       action="https://firstmover.us7.list-manage.com/subscribe/post?u=819512222103b304769f83f40&id=fbe20263b0&f_id=00f4c6e1f0" 
                       method="post" 
                       id="mc-embedded-subscribe-form" 
                       name="mc-embedded-subscribe-form" 
-                      target="_blank"
+                      target="mc-hidden-iframe"
                       onSubmit={handleSubmit}
                       className="space-y-4"
                       data-testid="form-early-access"
@@ -228,6 +231,9 @@ export default function EarlyAccessPage() {
                         {/* Hidden input to send to Mailchimp */}
                         <input type="hidden" name="PLATFORM" value={tradingPlatform} />
                       </div>
+                      
+                      {/* Hidden tag field for "Early Access" tag in Mailchimp */}
+                      <input type="hidden" name="tags" value="3271510" />
                       
                       {/* Anti-spam honeypot */}
                       <div style={{ position: "absolute", left: "-5000px" }} aria-hidden="true">

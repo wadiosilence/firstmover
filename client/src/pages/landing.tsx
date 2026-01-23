@@ -158,6 +158,9 @@ export default function Landing() {
                     )}
                   </div>
                   
+                  {/* Hidden tag field for "Early Access" tag in Mailchimp */}
+                  <input type="hidden" name="tags" value="3271510" />
+                  
                   {/* Anti-spam honeypot - keep this hidden */}
                   <div style={{ position: "absolute", left: "-5000px" }} aria-hidden="true">
                     <input type="text" name="b_819512222103b304769f83f40_fbe20263b0" tabIndex={-1} defaultValue="" />
