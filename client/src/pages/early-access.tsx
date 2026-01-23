@@ -30,10 +30,10 @@ export default function EarlyAccessPage() {
     return emailRegex.test(email);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    // Validate email before allowing submission
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    
     if (!validateEmail(email)) {
-      e.preventDefault();
       setEmailError("Please enter a valid email address");
       return;
     }
@@ -41,12 +41,47 @@ export default function EarlyAccessPage() {
     setEmailError("");
     setIsSubmitting(true);
     
-    // Allow form to submit naturally to Mailchimp
-    // Show success state after a brief delay
-    setTimeout(() => {
-      setIsSubmitted(true);
+    // Build Mailchimp JSONP URL with all form data
+    const baseUrl = "https://firstmover.us7.list-manage.com/subscribe/post-json";
+    const params = new URLSearchParams({
+      u: "819512222103b304769f83f40",
+      id: "fbe20263b0",
+      f_id: "00f4c6e1f0",
+      EMAIL: email,
+      FNAME: firstName,
+      PLATFORM: tradingPlatform,
+      tags: "3271510",
+      c: "mailchimpCallback"
+    });
+    
+    // Use JSONP for cross-origin Mailchimp submission
+    const callbackName = `mailchimpCallback_${Date.now()}`;
+    (window as unknown as Record<string, unknown>)[callbackName] = (response: { result: string; msg: string }) => {
       setIsSubmitting(false);
-    }, 1000);
+      if (response.result === "success" || response.msg?.includes("already subscribed")) {
+        setIsSubmitted(true);
+      } else {
+        setEmailError(response.msg || "Subscription failed. Please try again.");
+      }
+      // Cleanup
+      delete (window as unknown as Record<string, unknown>)[callbackName];
+      const script = document.getElementById(callbackName);
+      if (script) script.remove();
+    };
+    
+    // Update params with unique callback name
+    params.set("c", callbackName);
+    
+    // Create and inject JSONP script
+    const script = document.createElement("script");
+    script.id = callbackName;
+    script.src = `${baseUrl}?${params.toString()}`;
+    script.onerror = () => {
+      setIsSubmitting(false);
+      setEmailError("Network error. Please try again.");
+      delete (window as unknown as Record<string, unknown>)[callbackName];
+    };
+    document.body.appendChild(script);
   };
 
   return (
@@ -157,15 +192,7 @@ export default function EarlyAccessPage() {
                       Reserve Your Spot
                     </h3>
                     
-                    {/* Hidden iframe for form submission */}
-                    <iframe name="mc-hidden-iframe" style={{ display: "none" }} title="Mailchimp submission" />
-                    
                     <form 
-                      action="https://firstmover.us7.list-manage.com/subscribe/post?u=819512222103b304769f83f40&id=fbe20263b0&f_id=00f4c6e1f0" 
-                      method="post" 
-                      id="mc-embedded-subscribe-form" 
-                      name="mc-embedded-subscribe-form" 
-                      target="mc-hidden-iframe"
                       onSubmit={handleSubmit}
                       className="space-y-4"
                       data-testid="form-early-access"
@@ -177,7 +204,6 @@ export default function EarlyAccessPage() {
                         </label>
                         <input 
                           type="email" 
-                          name="EMAIL" 
                           id="mce-EMAIL" 
                           required
                           value={email}
@@ -201,7 +227,6 @@ export default function EarlyAccessPage() {
                         </label>
                         <input 
                           type="text" 
-                          name="FNAME" 
                           id="mce-FNAME"
                           value={firstName}
                           onChange={(e) => setFirstName(e.target.value)}
@@ -228,16 +253,6 @@ export default function EarlyAccessPage() {
                             <SelectItem value="researching">Just researching</SelectItem>
                           </SelectContent>
                         </Select>
-                        {/* Hidden input to send to Mailchimp */}
-                        <input type="hidden" name="PLATFORM" value={tradingPlatform} />
-                      </div>
-                      
-                      {/* Hidden tag field for "Early Access" tag in Mailchimp */}
-                      <input type="hidden" name="tags" value="3271510" />
-                      
-                      {/* Anti-spam honeypot */}
-                      <div style={{ position: "absolute", left: "-5000px" }} aria-hidden="true">
-                        <input type="text" name="b_819512222103b304769f83f40_fbe20263b0" tabIndex={-1} defaultValue="" />
                       </div>
                       
                       {/* Submit Button */}
