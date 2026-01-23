@@ -1,9 +1,38 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Bell, Users, BarChart3, Zap, Shield, TrendingUp } from "lucide-react";
+import { Bell, Users, BarChart3, Zap, Shield, TrendingUp, Check } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function Landing() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [email, setEmail] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [emailError, setEmailError] = useState("");
+
+  const validateEmail = (email: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (!validateEmail(email)) {
+      e.preventDefault();
+      setEmailError("Please enter a valid email address");
+      return;
+    }
+    
+    setEmailError("");
+    setIsSubmitting(true);
+    
+    // Show success state after brief delay (form submits to hidden iframe)
+    setTimeout(() => {
+      setIsSubmitted(true);
+      setIsSubmitting(false);
+    }, 1000);
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -57,60 +86,94 @@ export default function Landing() {
             <p className="text-muted-foreground mb-8">
               Join our waitlist to be the first to know when we open up access.
             </p>
+            {/* Hidden iframe for form submission */}
+            <iframe name="mc-hidden-iframe" style={{ display: "none" }} title="Mailchimp submission" />
+            
             {/* Mailchimp Signup Form */}
-            <form 
-              action="https://firstmover.us7.list-manage.com/subscribe/post?u=819512222103b304769f83f40&id=fbe20263b0&f_id=00f4c6e1f0" 
-              method="post" 
-              id="mc-embedded-subscribe-form" 
-              name="mc-embedded-subscribe-form" 
-              target="_blank"
-              className="bg-card border border-border rounded-lg p-6 space-y-4"
+            <div 
+              className="bg-card border border-border rounded-lg p-6"
               data-testid="form-mailchimp"
             >
-              <div className="space-y-2">
-                <label htmlFor="mce-FNAME" className="text-sm font-medium text-foreground">
-                  First Name
-                </label>
-                <input 
-                  type="text" 
-                  name="FNAME" 
-                  id="mce-FNAME" 
-                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                  placeholder="Your first name"
-                  data-testid="input-fname"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <label htmlFor="mce-EMAIL" className="text-sm font-medium text-foreground">
-                  Email Address <span className="text-destructive">*</span>
-                </label>
-                <input 
-                  type="email" 
-                  name="EMAIL" 
-                  id="mce-EMAIL" 
-                  required
-                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                  placeholder="you@example.com"
-                  data-testid="input-email"
-                />
-              </div>
-              
-              {/* Anti-spam honeypot - keep this hidden */}
-              <div style={{ position: "absolute", left: "-5000px" }} aria-hidden="true">
-                <input type="text" name="b_819512222103b304769f83f40_fbe20263b0" tabIndex={-1} defaultValue="" />
-              </div>
-              
-              <button 
-                type="submit" 
-                name="subscribe" 
-                id="mc-embedded-subscribe"
-                className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover-elevate active-elevate-2 h-9 px-4 py-2 w-full"
-                data-testid="button-subscribe"
-              >
-                Get Notified
-              </button>
-            </form>
+              {isSubmitted ? (
+                <div className="text-center py-4" data-testid="success-message">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                    <Check className="h-6 w-6 text-primary" />
+                  </div>
+                  <h3 
+                    style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} 
+                    className="text-xl font-bold mb-2"
+                  >
+                    You're on the list
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Check your email for confirmation.
+                  </p>
+                </div>
+              ) : (
+                <form 
+                  action="https://firstmover.us7.list-manage.com/subscribe/post?u=819512222103b304769f83f40&id=fbe20263b0&f_id=00f4c6e1f0" 
+                  method="post" 
+                  id="mc-embedded-subscribe-form" 
+                  name="mc-embedded-subscribe-form" 
+                  target="mc-hidden-iframe"
+                  onSubmit={handleSubmit}
+                  className="space-y-4"
+                >
+                  <div className="space-y-2">
+                    <label htmlFor="mce-FNAME" className="text-sm font-medium text-foreground">
+                      First Name
+                    </label>
+                    <input 
+                      type="text" 
+                      name="FNAME" 
+                      id="mce-FNAME"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                      placeholder="Your first name"
+                      data-testid="input-fname"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label htmlFor="mce-EMAIL" className="text-sm font-medium text-foreground">
+                      Email Address <span className="text-destructive">*</span>
+                    </label>
+                    <input 
+                      type="email" 
+                      name="EMAIL" 
+                      id="mce-EMAIL" 
+                      required
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (emailError) setEmailError("");
+                      }}
+                      className={`flex h-9 w-full rounded-md border ${emailError ? 'border-destructive' : 'border-input'} bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50`}
+                      placeholder="you@example.com"
+                      data-testid="input-email"
+                    />
+                    {emailError && (
+                      <p className="text-sm text-destructive">{emailError}</p>
+                    )}
+                  </div>
+                  
+                  {/* Anti-spam honeypot - keep this hidden */}
+                  <div style={{ position: "absolute", left: "-5000px" }} aria-hidden="true">
+                    <input type="text" name="b_819512222103b304769f83f40_fbe20263b0" tabIndex={-1} defaultValue="" />
+                  </div>
+                  
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={isSubmitting}
+                    data-testid="button-subscribe"
+                  >
+                    {isSubmitting ? "Submitting..." : "Get Notified"}
+                  </Button>
+                </form>
+              )}
+            </div>
           </div>
         </section>
 
