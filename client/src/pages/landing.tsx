@@ -59,7 +59,7 @@ export default function Landing() {
             </p>
             {/* Mailchimp Signup Form */}
             <form 
-              action="https://firstmover.us7.list-manage.com/subscribe/post?u=819512222103b304769f83f40&amp;id=fbe20263b0&amp;f_id=00f4c6e1f0" 
+              action="https://firstmover.us7.list-manage.com/subscribe/post?u=819512222103b304769f83f40&id=fbe20263b0&f_id=00f4c6e1f0" 
               method="post" 
               id="mc-embedded-subscribe-form" 
               name="mc-embedded-subscribe-form" 
