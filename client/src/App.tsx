@@ -19,6 +19,7 @@ import Upgrade from "@/pages/upgrade";
 import Admin from "@/pages/admin";
 import Landing from "@/pages/landing";
 import Login from "@/pages/login";
+import EarlyAccess from "@/pages/early-access";
 import Privacy from "@/pages/privacy";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
@@ -88,6 +89,9 @@ function AppContent() {
   return (
     <Switch>
       <Route path="/privacy" component={Privacy} />
+      <Route path="/early-access">
+        {isAuthenticated ? <Redirect to="/" /> : <EarlyAccess />}
+      </Route>
       <Route path="/login">
         {isAuthenticated ? <Redirect to="/" /> : <Login />}
       </Route>

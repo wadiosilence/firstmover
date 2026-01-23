@@ -1,0 +1,67 @@
+Build a clean, conversion-focused early access signup page for FirstMover (firstmover.co), a prediction market intelligence platform.
+Design Requirements:
+
+Modern, minimal design with dark mode aesthetic (consistent with prediction market trader vibe)
+Mobile-responsive
+Single page with no navigation clutter
+Form should be prominent but not aggressive
+Subtle animations/micro-interactions (form focus states, button hover)
+Success state after submission
+
+Technical Requirements:
+
+HTML/CSS/JavaScript
+Form integrates with Mailchimp embedded form (I'll provide the Mailchimp form code)
+Client-side validation for email format
+Disable submit button after click to prevent double submissions
+Clear success message: "You're on the list. Check your email for confirmation."
+
+Page Structure & Copy:
+Header
+
+FirstMover logo/wordmark (left)
+Subtle tagline: "Track Smart Money in Prediction Markets"
+
+Hero Section
+Headline:
+Get Early Access to FirstMover
+Subheadline:
+Be among the first to track fresh account activity and smart money movements before markets move.
+Value Proposition (3 quick bullets, minimal design)
+
+Track new accounts placing their first bets on Polymarket and Kalshi
+Identify coordinated activity and informed trader patterns
+Get real-time alerts when smart money enters a market
+
+The Pitch (short paragraph)
+Most traders see the same information at the same time. FirstMover gives you a different edge: visibility into fresh account activity that often signals informed positions or coordinated moves. By the time the crowd notices, you're already positioned.
+Form Section
+Form Header: Reserve Your Spot
+Fields:
+
+Email (required)
+First Name (optional - helps personalization)
+Currently trade on: [Dropdown: Polymarket, Kalshi, Both, Other, Just researching]
+
+Submit Button: Get Early Access
+Below form (small text):
+We'll email you when beta access is ready. No spam, just signal.
+Footer
+
+Link to Twitter: @getfirstmover
+Privacy note: "We respect your inbox. Unsubscribe anytime."
+
+Design Notes:
+
+Use a dark navy/slate background with high-contrast white/light text
+Accent color: Something sharp - electric blue or bright green for CTAs
+Typography: Clean sans-serif (Inter, Space Grotesk, or similar)
+Form should feel premium - good spacing, clear labels
+Avoid stock photos - keep it minimal and data-focused
+
+Bonus if easy to implement:
+
+Animated number counter showing "X traders on the waitlist" (can be static number that updates manually)
+Subtle grid pattern or market chart aesthetic in background
+
+Build this as a standalone HTML page that I can host at firstmover.co/early-access
