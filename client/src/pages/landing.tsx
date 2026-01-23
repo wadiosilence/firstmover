@@ -33,7 +33,7 @@ export default function Landing() {
             </p>
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Button size="lg" asChild data-testid="button-login-hero">
-                <a href="/api/login">Start Tracking Free</a>
+                <a href="/login">Get Early Access</a>
               </Button>
             </div>
             <div className="mt-4">
