@@ -28,14 +28,15 @@ export default function Landing() {
     setIsSubmitting(true);
     
     // Build Mailchimp JSONP URL with all form data
+    // This is the "Landing Page" form with tag 3271511 for analytics segmentation
     const baseUrl = "https://firstmover.us7.list-manage.com/subscribe/post-json";
     const params = new URLSearchParams({
       u: "819512222103b304769f83f40",
       id: "fbe20263b0",
-      f_id: "00f4c6e1f0",
+      f_id: "00fbc6e1f0",
       EMAIL: email,
       FNAME: firstName,
-      tags: "3271510",
+      tags: "3271511",
       c: "mailchimpCallback"
     });
     
