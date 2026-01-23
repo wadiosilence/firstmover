@@ -50,6 +50,7 @@ app.use(
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:"],
         connectSrc: ["'self'", "https:", "wss:"],
+        formAction: ["'self'", "https://*.list-manage.com"],
       },
     },
     crossOriginEmbedderPolicy: false,
