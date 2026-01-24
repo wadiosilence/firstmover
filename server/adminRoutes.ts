@@ -406,12 +406,18 @@ export function registerAdminRoutes(app: Express): void {
       const sessionUser = req.user as { claims?: { sub?: string } } | undefined;
       const userId = sessionUser?.claims?.sub;
       
+      console.log("[admin/check] Session user:", JSON.stringify(sessionUser, null, 2));
+      console.log("[admin/check] User ID from claims:", userId);
+      
       if (!userId) {
+        console.log("[admin/check] No userId found, returning isAdmin: false");
         return res.json({ isAdmin: false });
       }
       
       // Check database for admin role
       const dbUser = await authStorage.getUser(userId);
+      console.log("[admin/check] DB user found:", dbUser ? `id=${dbUser.id}, email=${dbUser.email}, role=${dbUser.role}` : "null");
+      
       res.json({
         isAdmin: dbUser?.role === "admin",
       });

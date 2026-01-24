@@ -601,8 +601,15 @@ export async function registerRoutes(
    */
   app.get("/api/subscription", isAuthenticated, async (req, res) => {
     try {
-      const user = req.user as { id: string };
-      const userInfo = await storage.getUser(user.id);
+      // Extract user ID from session claims (same pattern as adminRoutes)
+      const sessionUser = req.user as { claims?: { sub?: string } } | undefined;
+      const userId = sessionUser?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found in session" });
+      }
+      
+      const userInfo = await storage.getUser(userId);
       
       // Admin users get Pro features automatically ("god mode")
       const isAdmin = userInfo?.role === "admin";
