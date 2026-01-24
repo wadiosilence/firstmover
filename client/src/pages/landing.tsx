@@ -81,7 +81,7 @@ export default function Landing() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Button asChild data-testid="button-login-nav">
-              <a href="/early-access">Sign Up Free</a>
+              <a href="/early-access">Join Waitlist</a>
             </Button>
           </div>
         </div>
@@ -99,7 +99,7 @@ export default function Landing() {
             </p>
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Button size="lg" asChild data-testid="button-login-hero">
-                <a href="/early-access">Sign Up for Early Access</a>
+                <a href="/early-access">Join the Waitlist</a>
               </Button>
             </div>
             <div className="mt-4">
@@ -118,10 +118,10 @@ export default function Landing() {
         <section className="container mx-auto px-4 py-16">
           <div className="mx-auto max-w-xl text-center">
             <h2 style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-2xl font-bold mb-4">
-              Sign Up for Early Access
+              Join the Waitlist
             </h2>
             <p className="text-muted-foreground mb-8">
-              Be the first to know when we launch. Join our early access list now.
+              Be the first to know when we launch. Get notified for early access.
             </p>
             {/* Mailchimp Signup Form */}
             <div 
@@ -191,7 +191,7 @@ export default function Landing() {
                     disabled={isSubmitting}
                     data-testid="button-subscribe"
                   >
-                    {isSubmitting ? "Signing up..." : "Sign Up Now"}
+                    {isSubmitting ? "Joining..." : "Join Waitlist"}
                   </Button>
                 </form>
               )}
@@ -281,7 +281,7 @@ export default function Landing() {
             Join traders using fresh account tracking to stay ahead of market moves.
           </p>
           <Button size="lg" asChild data-testid="button-login-cta">
-            <a href="/early-access">Sign Up for Early Access</a>
+            <a href="/early-access">Join the Waitlist</a>
           </Button>
         </section>
       </main>
