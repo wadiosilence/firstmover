@@ -114,19 +114,47 @@ function updateUserSession(
 }
 
 /**
+ * Checks if an email should be auto-granted admin role.
+ * Uses ADMIN_EMAILS environment variable (comma-separated list).
+ * 
+ * @param email - User's email address
+ * @returns boolean - True if email is in admin list
+ */
+function isAdminEmail(email: string): boolean {
+  const adminEmails = process.env.ADMIN_EMAILS || "";
+  const adminList = adminEmails.split(",").map(e => e.trim().toLowerCase()).filter(e => e);
+  return adminList.includes(email.toLowerCase());
+}
+
+/**
  * Creates or updates user in database from OIDC claims.
  * Called on every successful authentication.
+ * Auto-grants admin role if email is in ADMIN_EMAILS env var.
  * 
  * @param claims - OIDC claims from token
  */
 async function upsertUser(claims: any) {
+  const email = claims["email"] as string;
+  const shouldBeAdmin = isAdminEmail(email);
+  
+  // Check if user already exists to preserve existing role for non-admin emails
+  const existingUser = await authStorage.getUser(claims["sub"]);
+  
+  // Determine role: auto-grant admin if in ADMIN_EMAILS, otherwise preserve existing or default to "user"
+  let role = existingUser?.role || "user";
+  if (shouldBeAdmin && role !== "admin") {
+    role = "admin";
+    console.log(`[auth] Auto-granting admin role to ${email} (in ADMIN_EMAILS)`);
+  }
+  
   // authStorage.upsertUser: Creates user or updates existing by ID
   await authStorage.upsertUser({
     id: claims["sub"],
-    email: claims["email"],
+    email: email,
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
+    role: role,
   });
 }
 
@@ -152,6 +180,7 @@ export async function setupAuth(app: Express) {
 
   // Passport verify function - called after OIDC authentication
   // IMPORTANT: Checks allowlist before allowing sign-in (invite-only mode)
+  // Admin emails bypass allowlist check for production access
   const verify: VerifyFunction = async (
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
@@ -159,15 +188,21 @@ export async function setupAuth(app: Express) {
     const claims = tokens.claims()!;
     const email = claims["email"] as string;
     
+    // Check if this is an admin email (bypasses allowlist)
+    const adminEmail = isAdminEmail(email);
+    if (adminEmail) {
+      console.log(`[auth] Admin email ${email} bypassing allowlist check`);
+    }
+    
     // Check if user is in allowlist (invite-only access)
-    // Admin users are auto-added to allowlist on first admin action
     const allowlistEntry = await authStorage.checkAllowlist(email);
     
     // Also check if user already exists (existing users can always login)
     const existingUser = await authStorage.getUser(claims["sub"]);
     
-    if (!allowlistEntry && !existingUser) {
-      // User not invited and doesn't exist - reject login
+    // Allow login if: admin email, in allowlist, or existing user
+    if (!adminEmail && !allowlistEntry && !existingUser) {
+      // User not invited, not admin, and doesn't exist - reject login
       console.log(`[auth] Access denied for ${email} - not in allowlist`);
       return verified(new Error("ACCESS_DENIED"), false);
     }

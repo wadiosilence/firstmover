@@ -63,6 +63,11 @@ The frontend follows a page-based structure with shared components:
   3. Auth callback checks if email is in allowlist (or user already exists)
   4. If found and not revoked, user can proceed; status updated to "accepted"
   5. Users not in allowlist see "ACCESS_DENIED" error
+- **Admin Email Auto-Access**: 
+  - `ADMIN_EMAILS` environment variable (comma-separated list of emails)
+  - Admin emails bypass allowlist check entirely
+  - Admin role auto-granted on login if email matches
+  - Works in both development and production environments
 - **Allowlist Statuses**: pending (invited, not yet signed in), accepted (signed in), revoked (access removed)
 - **Admin Management**:
   - GET /api/admin/allowlist - List all allowlist entries
