@@ -604,8 +604,11 @@ export async function registerRoutes(
       const user = req.user as { id: string };
       const userInfo = await storage.getUser(user.id);
       
-      // Determine subscription tier (defaults to "free")
-      const tier: SubscriptionTier = (userInfo?.subscriptionTier as SubscriptionTier) || "free";
+      // Admin users get Pro features automatically ("god mode")
+      const isAdmin = userInfo?.role === "admin";
+      
+      // Determine subscription tier (defaults to "free", but admins always get "pro")
+      const tier: SubscriptionTier = isAdmin ? "pro" : ((userInfo?.subscriptionTier as SubscriptionTier) || "free");
       // FEATURE_ACCESS: Maps tier to available features
       const features = FEATURE_ACCESS[tier];
       
@@ -617,6 +620,7 @@ export async function registerRoutes(
         status: userInfo?.subscriptionStatus || null,
         stripeCustomerId: userInfo?.stripeCustomerId || null,
         stripeSubscriptionId: userInfo?.stripeSubscriptionId || null,
+        isAdmin, // Include admin flag so frontend knows this is god-mode
       });
     } catch (error) {
       console.error("Error fetching subscription:", error);

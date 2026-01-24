@@ -26,6 +26,7 @@ export interface SubscriptionInfo {
   features: FeatureAccess;
   referralCode: string | null;
   expiresAt: string | null;
+  isAdmin?: boolean;
 }
 
 /**
@@ -99,11 +100,13 @@ export function useSubscription() {
   const tier: SubscriptionTier = subscription?.tier || "free";
   const features: FeatureAccess = subscription?.features || FEATURE_ACCESS.free;
   const isPro = tier === "pro";
+  const isGodMode = subscription?.isAdmin === true;
 
   return {
     tier,
     features,
     isPro,
+    isGodMode,
     isLoading: isLoading && isAuthenticated,
     isReady,
     referralCode: subscription?.referralCode || null,
