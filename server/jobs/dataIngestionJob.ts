@@ -15,7 +15,7 @@
  */
 
 import { storage } from "../storage";
-import { polymarketClient, type PolymarketMarket, type PolymarketActivity } from "../services/polymarketClient";
+import { polymarketClient, type PolymarketMarket, type PolymarketActivity, type PolymarketTrade } from "../services/polymarketClient";
 import { kalshiClient, type KalshiMarket, type KalshiFill } from "../services/kalshiClient";
 import type { InsertMarket, InsertBet, InsertTrackedUser, Platform } from "@shared/schema";
 import { randomUUID } from "crypto";
@@ -235,27 +235,105 @@ async function processActivity(activity: PolymarketActivity): Promise<void> {
   }
 }
 
+async function processTrade(trade: PolymarketTrade): Promise<void> {
+  const walletAddress = trade.owner;
+  const userId = `pm-${walletAddress.slice(0, 10)}`;
+  
+  let trackedUser = await storage.getTrackedUser(userId);
+  const now = new Date();
+  
+  if (!trackedUser) {
+    const tradeTimestamp = new Date(trade.match_time);
+    const accountAgeMs = now.getTime() - tradeTimestamp.getTime();
+    const accountAgeDays = Math.floor(accountAgeMs / (24 * 60 * 60 * 1000));
+    const accountAgeHours = Math.floor(accountAgeMs / (60 * 60 * 1000));
+    
+    if (accountAgeDays > 28) {
+      return;
+    }
+    
+    const newUser: InsertTrackedUser & { id: string } = {
+      id: userId,
+      platform: "polymarket",
+      address: walletAddress,
+      username: `User-${walletAddress.slice(0, 8)}`,
+      accountCreatedAt: tradeTimestamp.toISOString(),
+      accountAgeDays,
+      accountAgeHours,
+      totalBets: 0,
+      totalVolume: 0,
+      openPositions: 0,
+      isFollowed: false,
+    };
+    
+    trackedUser = await storage.upsertTrackedUser(newUser);
+    console.log(`[data-ingestion] Created new tracked user: ${userId} (age: ${accountAgeHours}h)`);
+  }
+  
+  if (trackedUser) {
+    const betAmount = parseFloat(trade.size) * parseFloat(trade.price);
+    const isFirstBet = (trackedUser.totalBets || 0) === 0;
+    
+    const market = await storage.getMarket(`pm-${trade.market}`);
+    const marketTitle = market?.title || "Unknown Market";
+    
+    const bet: InsertBet & { id: string } = {
+      id: `bet-${trade.id}`,
+      userId: trackedUser.id,
+      marketId: `pm-${trade.market}`,
+      marketTitle,
+      platform: "polymarket",
+      amount: betAmount,
+      side: trade.outcome === "Yes" || trade.side === "BUY" ? "yes" : "no",
+      price: parseFloat(trade.price),
+      timestamp: trade.match_time,
+      accountAgeDays: trackedUser.accountAgeDays || 0,
+      accountAgeHours: trackedUser.accountAgeHours || 0,
+      isFirstBet,
+    };
+    
+    const existingBet = await storage.getBet(bet.id);
+    if (!existingBet) {
+      await storage.createBet(bet);
+      
+      const updatedUser: InsertTrackedUser & { id: string } = {
+        ...trackedUser,
+        totalBets: (trackedUser.totalBets || 0) + 1,
+        totalVolume: (trackedUser.totalVolume || 0) + betAmount,
+        ...(isFirstBet ? {
+          firstBetId: bet.id,
+          firstBetTimestamp: trade.match_time,
+          firstBetAmount: betAmount,
+        } : {})
+      };
+      await storage.upsertTrackedUser(updatedUser);
+      
+      console.log(`[data-ingestion] Created bet: ${bet.id} ($${betAmount.toFixed(2)}${isFirstBet ? " - FIRST BET" : ""})`);
+    }
+  }
+}
+
 async function syncPolymarketActivity(): Promise<number> {
   console.log("[data-ingestion] Syncing Polymarket activity...");
   
   try {
-    const result = await polymarketClient.getRecentTrades({
+    const trades = await polymarketClient.getRecentTrades({
       limit: 50,
       minAmount: 100
     });
     
     let processedCount = 0;
-    for (const activity of result) {
+    for (const trade of trades) {
       try {
-        await processActivity(activity);
+        await processTrade(trade);
         processedCount++;
       } catch (error) {
-        console.error(`[data-ingestion] Failed to process activity ${activity.id}:`, error);
+        console.error(`[data-ingestion] Failed to process trade ${trade.id}:`, error);
       }
     }
     
     syncStates["polymarket-activity"].lastSyncAt = new Date();
-    console.log(`[data-ingestion] Processed ${processedCount} Polymarket activities`);
+    console.log(`[data-ingestion] Processed ${processedCount} Polymarket trades`);
     return processedCount;
   } catch (error) {
     console.error("[data-ingestion] Error syncing Polymarket activity:", error);

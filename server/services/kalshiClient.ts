@@ -9,7 +9,7 @@
 import { HttpClient, HttpClientError } from "./httpClient";
 import crypto from "crypto";
 
-const BASE_URL = "https://trading-api.kalshi.com/trade-api/v2";
+const BASE_URL = "https://api.elections.kalshi.com/trade-api/v2";
 
 export interface KalshiMarket {
   ticker: string;

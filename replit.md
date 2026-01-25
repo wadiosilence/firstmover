@@ -159,24 +159,31 @@ The frontend follows a page-based structure with shared components:
 
 ### Real-Time Data Integration
 - **Polymarket API Client** (`server/services/polymarketClient.ts`):
-  - Gamma API (no auth): Market metadata, events
-  - CLOB API (no auth for reads): Prices, order books
-  - Data API (auth optional): User positions, activity
+  - Gamma API (no auth): Market metadata, events - ✅ Working
+  - CLOB API: Prices, order books, trades (auth required for trades)
+  - Data API (auth required): User positions, activity
 - **Kalshi API Client** (`server/services/kalshiClient.ts`):
-  - REST API with RSA token authentication
-  - Markets, events, trades, positions
+  - REST API at `api.elections.kalshi.com` (moved from trading-api.kalshi.com)
+  - Markets, events, trades - ✅ Working (public endpoints)
+  - Positions require authentication
 - **HTTP Client** (`server/services/httpClient.ts`):
   - Shared HTTP wrapper with retry logic, exponential backoff
   - Rate limiting (50 requests/minute self-imposed)
   - 429 error handling with Retry-After header support
 - **Data Ingestion Job** (`server/jobs/dataIngestionJob.ts`):
-  - Market sync: Every 15 minutes
-  - Activity sync: Every 2 minutes
+  - Started automatically on server boot (`server/index.ts`)
+  - Market sync: Every 15 minutes (100 Polymarket + 100 Kalshi)
+  - Activity sync: Every 2 minutes (Kalshi trades working, Polymarket requires API key)
   - Tracks new accounts (1-28 days old)
   - Creates bets and tracked users from API activity
 - **Environment Variables**:
   - `USE_DEMO_DATA=true` to enable demo data (default: empty storage for beta)
   - `KALSHI_API_KEY_ID` and `KALSHI_PRIVATE_KEY` for authenticated Kalshi endpoints
+- **Current Status**:
+  - ✅ Polymarket markets syncing (Gamma API)
+  - ✅ Kalshi markets syncing (elections API)
+  - ✅ Kalshi trades syncing (public trades endpoint)
+  - ⚠️ Polymarket trades require CLOB API key (not currently configured)
 - **Beta Limitations**:
   - Account age is "first seen" timestamp (not actual account creation date)
   - Kalshi trades are stored anonymously (public API doesn't expose user identity)

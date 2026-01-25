@@ -22,6 +22,7 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import { getStripeSync, isStripeConfigured } from "./stripeClient";
 import { WebhookHandlers } from "./webhookHandlers";
+import { startDataIngestionJob } from "./jobs/dataIngestionJob";
 
 const app = express();
 const httpServer = createServer(app);
@@ -307,6 +308,10 @@ app.use((req, res, next) => {
     },
     () => {
       log(`serving on port ${port}`);
+      
+      // Start data ingestion jobs to fetch from Polymarket and Kalshi
+      log("Starting data ingestion jobs...", "ingestion");
+      startDataIngestionJob();
     },
   );
 })();

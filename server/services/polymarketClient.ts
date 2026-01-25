@@ -92,6 +92,27 @@ export interface PolymarketPosition {
   percentPnl: string;
 }
 
+export interface PolymarketTrade {
+  id: string;
+  taker_order_id: string;
+  market: string;
+  asset_id: string;
+  side: "BUY" | "SELL";
+  size: string;
+  fee_rate_bps: string;
+  price: string;
+  status: string;
+  match_time: string;
+  last_update: string;
+  outcome: string;
+  bucket_index: number;
+  owner: string;
+  maker_address: string;
+  transaction_hash: string;
+  trader_side: string;
+  type: string;
+}
+
 class PolymarketClient {
   private gammaClient: HttpClient;
   private clobClient: HttpClient;
@@ -218,24 +239,38 @@ class PolymarketClient {
   async getRecentTrades(params?: {
     limit?: number;
     minAmount?: number;
-  }): Promise<PolymarketActivity[]> {
-    const now = Date.now();
-    const oneDayAgo = now - 24 * 60 * 60 * 1000;
-    
-    const result = await this.getActivity({
-      type: "TRADE",
-      start: oneDayAgo,
-      end: now,
-      limit: params?.limit || 100
-    });
-    
-    let trades = result.data;
-    
-    if (params?.minAmount) {
-      trades = trades.filter(t => parseFloat(t.cash) >= params.minAmount!);
+    tokenId?: string;
+  }): Promise<PolymarketTrade[]> {
+    try {
+      const queryParams = new URLSearchParams();
+      if (params?.tokenId) queryParams.set("asset_id", params.tokenId);
+      
+      const query = queryParams.toString();
+      const path = `/trades${query ? `?${query}` : ""}`;
+      
+      const trades = await this.clobClient.get<PolymarketTrade[]>(path);
+      
+      let filteredTrades = trades;
+      if (params?.minAmount) {
+        filteredTrades = trades.filter(t => {
+          const amount = parseFloat(t.size) * parseFloat(t.price);
+          return amount >= params.minAmount!;
+        });
+      }
+      
+      if (params?.limit && filteredTrades.length > params.limit) {
+        filteredTrades = filteredTrades.slice(0, params.limit);
+      }
+      
+      return filteredTrades;
+    } catch (error) {
+      console.error("[polymarket] Error fetching trades:", error);
+      return [];
     }
-    
-    return trades;
+  }
+  
+  async getTradesForMarket(tokenId: string, limit?: number): Promise<PolymarketTrade[]> {
+    return this.getRecentTrades({ tokenId, limit });
   }
 
   isConfigured(): boolean {
