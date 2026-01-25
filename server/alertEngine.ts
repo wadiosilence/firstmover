@@ -17,6 +17,7 @@
 import { storage } from "./storage";
 import type { Bet, AlertWithConditions, AlertCondition, Platform } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { sendAlertNotification } from "./services/email";
 
 /**
  * Evaluates a single alert condition against a bet.
@@ -197,6 +198,20 @@ export async function evaluateAlertsForBet(bet: Bet): Promise<void> {
         });
         
         console.log(`Alert "${alert.name}" triggered for bet ${bet.id}`);
+        
+        // Send email notification if user has email alerts enabled
+        try {
+          const user = await storage.getUser(alert.userId);
+          if (user && user.emailAlertsEnabled && user.email) {
+            // Only Pro users can receive email notifications
+            const isPro = user.subscriptionTier === "pro" || user.isGifted;
+            if (isPro) {
+              await sendAlertNotification(user, alert, bet);
+            }
+          }
+        } catch (emailError) {
+          console.error(`Error sending email for alert ${alert.id}:`, emailError);
+        }
       }
     }
   } catch (error) {

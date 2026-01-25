@@ -137,8 +137,26 @@ The frontend follows a page-based structure with shared components:
   - POST /api/admin/users/:id/revoke-gift - Revoke gifted Pro
   - PATCH /api/admin/users/:id/role - Update user role
 
+### Email Notification System
+- **Email Provider**: Resend API (manual setup via RESEND_API_KEY secret)
+- **FROM Address**: "First Mover <alerts@firstmover.co>" (requires domain verification in Resend)
+- **Email Types**:
+  - Alert notifications (triggered when user alerts match new bets)
+  - Beta welcome emails (sent when users join)
+  - Weekly performance digest (scheduled digest emails)
+- **Templates Location**: `server/emails/` using React Email
+  - `alert-notification.tsx` - Dark theme alert emails
+  - `beta-welcome.tsx` - Onboarding emails
+  - `performance-digest.tsx` - Weekly summary
+- **Email Service**: `server/services/email.ts` - Handles sending with logging
+- **User Preferences**: Stored in users table (emailAlertsEnabled, weeklyDigestEnabled)
+- **Pro Feature**: Email notifications gated to Pro subscribers only
+- **Routes**:
+  - GET /api/user/preferences - Get notification preferences
+  - PATCH /api/user/preferences - Update notification preferences
+- **Database Table**: `email_logs` tracks all sent emails with status and Resend message IDs
+
 ### Remaining TODO
-- **Email Notifications**: Requires Resend integration setup
 - **Referral Code System**: Affiliate monetization with unique codes
 - **API Access**: Build public API endpoints for Pro users
 

@@ -23,6 +23,7 @@ import { FEATURE_ACCESS, type SubscriptionTier } from "@shared/models/auth";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { registerAdminRoutes } from "./adminRoutes";
 import { randomUUID } from "crypto";
+import { z } from "zod";
 
 /**
  * Registers all API routes with the Express application.
@@ -788,6 +789,78 @@ export async function registerRoutes(
 
   // NOTE: Stripe webhook is registered in index.ts at /api/stripe/webhook
   // before express.json() middleware for proper signature verification
+
+  // ============================================
+  // USER PREFERENCES ROUTES
+  // ============================================
+
+  /**
+   * GET /api/user/preferences
+   * Returns the current user's notification preferences.
+   * Requires authentication.
+   */
+  app.get("/api/user/preferences", isAuthenticated, async (req, res) => {
+    try {
+      const sessionUser = req.user as { claims?: { sub?: string } } | undefined;
+      const userId = sessionUser?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found in session" });
+      }
+      
+      const userInfo = await storage.getUser(userId);
+      
+      if (!userInfo) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json({
+        emailAlertsEnabled: userInfo.emailAlertsEnabled || false,
+        weeklyDigestEnabled: userInfo.weeklyDigestEnabled || false,
+      });
+    } catch (error) {
+      console.error("Error fetching user preferences:", error);
+      res.status(500).json({ error: "Failed to fetch preferences" });
+    }
+  });
+
+  /**
+   * PATCH /api/user/preferences
+   * Updates the current user's notification preferences.
+   * Requires authentication.
+   */
+  app.patch("/api/user/preferences", isAuthenticated, async (req, res) => {
+    try {
+      const sessionUser = req.user as { claims?: { sub?: string } } | undefined;
+      const userId = sessionUser?.claims?.sub;
+      
+      if (!userId) {
+        return res.status(401).json({ error: "User ID not found in session" });
+      }
+      
+      const preferencesSchema = z.object({
+        emailAlertsEnabled: z.boolean().optional(),
+        weeklyDigestEnabled: z.boolean().optional(),
+      });
+      
+      const parsed = preferencesSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid preferences data" });
+      }
+      
+      const { emailAlertsEnabled, weeklyDigestEnabled } = parsed.data;
+      
+      await storage.updateUserPreferences(userId, {
+        emailAlertsEnabled,
+        weeklyDigestEnabled,
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating user preferences:", error);
+      res.status(500).json({ error: "Failed to update preferences" });
+    }
+  });
 
   // ============================================
   // WALLET CLUSTER ROUTES

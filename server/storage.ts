@@ -119,6 +119,9 @@ export interface IStorage {
   getAdminMetrics(): Promise<AdminMetrics>;
   createAuditLog(log: Omit<InsertAuditLog, 'id' | 'createdAt'>): Promise<AuditLog>;
   getAuditLogs(filters?: { page?: number; limit?: number; action?: string; adminId?: string }): Promise<{ logs: AuditLog[]; total: number }>;
+  
+  // User preferences
+  updateUserPreferences(userId: string, preferences: { emailAlertsEnabled?: boolean; weeklyDigestEnabled?: boolean }): Promise<User>;
 }
 
 export class MemStorage implements IStorage {
@@ -1165,6 +1168,28 @@ export class MemStorage implements IStorage {
     }
     
     return { logs, total: Number(total) };
+  }
+  
+  async updateUserPreferences(userId: string, preferences: { emailAlertsEnabled?: boolean; weeklyDigestEnabled?: boolean }): Promise<User> {
+    const updateData: Record<string, any> = { updatedAt: new Date() };
+    
+    if (preferences.emailAlertsEnabled !== undefined) {
+      updateData.emailAlertsEnabled = preferences.emailAlertsEnabled;
+    }
+    
+    if (preferences.weeklyDigestEnabled !== undefined) {
+      updateData.weeklyDigestEnabled = preferences.weeklyDigestEnabled;
+    }
+    
+    const [updatedUser] = await db.update(usersTable)
+      .set(updateData)
+      .where(eq(usersTable.id, userId))
+      .returning();
+    
+    if (!updatedUser) {
+      throw new Error("User not found");
+    }
+    return updatedUser;
   }
 }
 

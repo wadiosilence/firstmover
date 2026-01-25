@@ -88,6 +88,9 @@ export const users = pgTable("users", {
   // Referral fields
   referralCode: varchar("referral_code"),
   referredBy: varchar("referred_by"),
+  // Email notification preferences
+  emailAlertsEnabled: boolean("email_alerts_enabled").default(false),
+  weeklyDigestEnabled: boolean("weekly_digest_enabled").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -197,6 +200,42 @@ export const allowlist = pgTable("allowlist", {
 
 export type Allowlist = typeof allowlist.$inferSelect;
 export type InsertAllowlist = typeof allowlist.$inferInsert;
+
+// ============================================
+// EMAIL LOGS TABLE
+// ============================================
+
+/**
+ * Email log type - categorizes different email types.
+ */
+export type EmailType = "alert_notification" | "beta_welcome" | "performance_digest";
+
+/**
+ * Email log status - tracks delivery status.
+ */
+export type EmailStatus = "pending" | "sent" | "failed";
+
+/**
+ * Email logs table for tracking sent emails.
+ * Used for debugging, analytics, and preventing duplicate sends.
+ */
+export const emailLogs = pgTable("email_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  userEmail: varchar("user_email").notNull(),
+  emailType: varchar("email_type").$type<EmailType>().notNull(),
+  subject: varchar("subject").notNull(),
+  status: varchar("status").$type<EmailStatus>().default("pending"),
+  resendId: varchar("resend_id"), // Resend message ID for tracking
+  alertId: varchar("alert_id"), // If alert notification, which alert triggered it
+  betId: varchar("bet_id"), // If alert notification, which bet matched
+  errorMessage: text("error_message"), // Error details if failed
+  sentAt: timestamp("sent_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type EmailLog = typeof emailLogs.$inferSelect;
+export type InsertEmailLog = typeof emailLogs.$inferInsert;
 
 // ============================================
 // FEATURE ACCESS CONFIGURATION
