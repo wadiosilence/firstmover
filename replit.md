@@ -46,6 +46,7 @@ The frontend follows a page-based structure with shared components:
 - **AlertConditions**: Individual conditions for alerts (platform, category, accountAgeHours, betAmount)
 - **AlertNotifications**: Triggered alert instances linked to matching bets
 - **WalletClusters**: Groups of linked wallets with confidence scores and behavioral signals
+- **MarketOutcomes**: Resolution data for markets (winning outcome, resolution timestamp, source)
 
 ### Key Features
 - **Fresh Accounts Filter (0-48h)**: Filter users and bets by accounts less than 48 hours old

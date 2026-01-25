@@ -39,7 +39,8 @@ import type {
   AlertConditionType,
   AlertComparator,
   WalletCluster, InsertWalletCluster,
-  WalletClusterWithMembers
+  WalletClusterWithMembers,
+  MarketOutcome, InsertMarketOutcome
 } from "@shared/schema";
 import type { AuditLog, InsertAuditLog, UserRole} from "@shared/models/auth";
 import { users as usersTable, auditLogs as auditLogsTable } from "@shared/models/auth";
@@ -111,6 +112,13 @@ export interface IStorage {
   getWalletCluster(id: string): Promise<WalletClusterWithMembers | undefined>;
   upsertWalletCluster(cluster: InsertWalletCluster & { id: string }): Promise<WalletCluster>;
   
+  // Market outcome methods
+  getMarketOutcome(marketId: string): Promise<MarketOutcome | undefined>;
+  getMarketOutcomes(filters?: { platform?: Platform; limit?: number }): Promise<MarketOutcome[]>;
+  createMarketOutcome(outcome: InsertMarketOutcome): Promise<MarketOutcome>;
+  resolveMarket(marketId: string, outcome: { winningOutcome: string; resolvedAt: Date; resolutionSource?: string }): Promise<{ market: Market; outcome: MarketOutcome }>;
+  getUnresolvedMarkets(platform?: Platform): Promise<Market[]>;
+  
   // Admin methods
   getAllUsers(filters?: { search?: string; role?: string; tier?: string; page?: number; limit?: number }): Promise<UserListResult>;
   giftProToUser(userId: string, gift: { giftedBy: string; giftExpiresAt: Date | null; giftNotes?: string }): Promise<User>;
@@ -135,6 +143,7 @@ export class MemStorage implements IStorage {
   private alertNotifications: Map<string, AlertNotification>;
   private walletClusters: Map<string, WalletCluster>;
   private auditLogs: Map<string, AuditLog>;
+  private marketOutcomes: Map<string, MarketOutcome>;
 
   constructor() {
     this.users = new Map();
@@ -147,6 +156,7 @@ export class MemStorage implements IStorage {
     this.alertNotifications = new Map();
     this.walletClusters = new Map();
     this.auditLogs = new Map();
+    this.marketOutcomes = new Map();
     
     this.seedData();
   }
@@ -1190,6 +1200,79 @@ export class MemStorage implements IStorage {
       throw new Error("User not found");
     }
     return updatedUser;
+  }
+  
+  async getMarketOutcome(marketId: string): Promise<MarketOutcome | undefined> {
+    return Array.from(this.marketOutcomes.values()).find(o => o.marketId === marketId);
+  }
+  
+  async getMarketOutcomes(filters?: { platform?: Platform; limit?: number }): Promise<MarketOutcome[]> {
+    let results = Array.from(this.marketOutcomes.values());
+    
+    if (filters?.platform) {
+      results = results.filter(o => o.platform === filters.platform);
+    }
+    
+    results.sort((a, b) => new Date(b.resolvedAt).getTime() - new Date(a.resolvedAt).getTime());
+    
+    if (filters?.limit) {
+      results = results.slice(0, filters.limit);
+    }
+    
+    return results;
+  }
+  
+  async createMarketOutcome(outcome: InsertMarketOutcome): Promise<MarketOutcome> {
+    const id = randomUUID();
+    const newOutcome: MarketOutcome = {
+      id,
+      marketId: outcome.marketId,
+      platform: outcome.platform,
+      resolvedAt: outcome.resolvedAt,
+      winningOutcome: outcome.winningOutcome,
+      resolutionSource: outcome.resolutionSource || null,
+      createdAt: new Date(),
+    };
+    this.marketOutcomes.set(id, newOutcome);
+    return newOutcome;
+  }
+  
+  async resolveMarket(
+    marketId: string, 
+    outcome: { winningOutcome: string; resolvedAt: Date; resolutionSource?: string }
+  ): Promise<{ market: Market; outcome: MarketOutcome }> {
+    const market = this.markets.get(marketId);
+    if (!market) {
+      throw new Error("Market not found");
+    }
+    
+    const updatedMarket: Market = {
+      ...market,
+      isResolved: true,
+      resolvedAt: outcome.resolvedAt,
+      status: "resolved"
+    };
+    this.markets.set(marketId, updatedMarket);
+    
+    const newOutcome = await this.createMarketOutcome({
+      marketId,
+      platform: market.platform,
+      resolvedAt: outcome.resolvedAt,
+      winningOutcome: outcome.winningOutcome,
+      resolutionSource: outcome.resolutionSource || null,
+    });
+    
+    return { market: updatedMarket, outcome: newOutcome };
+  }
+  
+  async getUnresolvedMarkets(platform?: Platform): Promise<Market[]> {
+    let allMarkets = Array.from(this.markets.values()).filter(m => !m.isResolved);
+    
+    if (platform) {
+      allMarkets = allMarkets.filter(m => m.platform === platform);
+    }
+    
+    return allMarkets;
   }
 }
 

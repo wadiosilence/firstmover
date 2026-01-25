@@ -594,4 +594,63 @@ export function registerAdminRoutes(app: Express): void {
       res.status(500).json({ error: "Failed to send test email" });
     }
   });
+
+  /**
+   * POST /api/admin/markets/:id/resolve
+   * Manually marks a market as resolved with a specific outcome.
+   * Admin-only endpoint for testing market resolution.
+   * 
+   * Request body:
+   * - outcome: The winning outcome (e.g., "YES", "NO", or specific outcome text)
+   * - resolved_at: Optional timestamp (defaults to now)
+   */
+  app.post("/api/admin/markets/:id/resolve", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const marketId = req.params.id;
+      const { outcome, resolved_at } = req.body;
+      
+      if (!outcome || typeof outcome !== "string") {
+        return res.status(400).json({ error: "Outcome is required" });
+      }
+      
+      const resolvedAt = resolved_at ? new Date(resolved_at) : new Date();
+      
+      if (isNaN(resolvedAt.getTime())) {
+        return res.status(400).json({ error: "Invalid resolved_at timestamp" });
+      }
+      
+      const result = await storage.resolveMarket(marketId, {
+        winningOutcome: outcome,
+        resolvedAt,
+        resolutionSource: "admin_manual"
+      });
+      
+      const sessionUser = req.user as { claims?: { sub?: string; email?: string } };
+      const adminId = sessionUser?.claims?.sub;
+      const adminEmail = sessionUser?.claims?.email;
+      
+      await createAuditLog(
+        adminId!,
+        adminEmail || null,
+        "resolve_market",
+        undefined,
+        undefined,
+        { marketId, outcome, resolvedAt: resolvedAt.toISOString() },
+        req.ip
+      );
+      
+      res.json({
+        success: true,
+        market: result.market,
+        outcome: result.outcome,
+        message: `Market ${marketId} resolved with outcome: ${outcome}`
+      });
+    } catch (error) {
+      console.error("Error resolving market:", error);
+      if (error instanceof Error && error.message === "Market not found") {
+        return res.status(404).json({ error: "Market not found" });
+      }
+      res.status(500).json({ error: "Failed to resolve market" });
+    }
+  });
 }

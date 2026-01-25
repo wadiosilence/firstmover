@@ -50,11 +50,35 @@ export const markets = pgTable("markets", {
   endDate: text("end_date"),
   imageUrl: text("image_url"),
   slug: text("slug"),
+  isResolved: boolean("is_resolved").default(false),
+  resolvedAt: timestamp("resolved_at"),
 });
 
 export const insertMarketSchema = createInsertSchema(markets).omit({ id: true });
 export type InsertMarket = z.infer<typeof insertMarketSchema>;
 export type Market = typeof markets.$inferSelect;
+
+// ============================================
+// MARKET OUTCOMES SCHEMA
+// ============================================
+
+/**
+ * MarketOutcomes table - stores resolution data for markets.
+ * Records the winning outcome when a market is resolved.
+ */
+export const marketOutcomes = pgTable("market_outcomes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  marketId: varchar("market_id").notNull(),
+  platform: text("platform").notNull().$type<Platform>(),
+  resolvedAt: timestamp("resolved_at").notNull(),
+  winningOutcome: text("winning_outcome").notNull(),
+  resolutionSource: text("resolution_source"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertMarketOutcomeSchema = createInsertSchema(marketOutcomes).omit({ id: true, createdAt: true });
+export type InsertMarketOutcome = z.infer<typeof insertMarketOutcomeSchema>;
+export type MarketOutcome = typeof marketOutcomes.$inferSelect;
 
 // ============================================
 // TRACKED USERS SCHEMA
