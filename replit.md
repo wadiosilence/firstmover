@@ -157,6 +157,32 @@ The frontend follows a page-based structure with shared components:
   - PATCH /api/user/preferences - Update notification preferences
 - **Database Table**: `email_logs` tracks all sent emails with status and Resend message IDs
 
+### Real-Time Data Integration
+- **Polymarket API Client** (`server/services/polymarketClient.ts`):
+  - Gamma API (no auth): Market metadata, events
+  - CLOB API (no auth for reads): Prices, order books
+  - Data API (auth optional): User positions, activity
+- **Kalshi API Client** (`server/services/kalshiClient.ts`):
+  - REST API with RSA token authentication
+  - Markets, events, trades, positions
+- **HTTP Client** (`server/services/httpClient.ts`):
+  - Shared HTTP wrapper with retry logic, exponential backoff
+  - Rate limiting (50 requests/minute self-imposed)
+  - 429 error handling with Retry-After header support
+- **Data Ingestion Job** (`server/jobs/dataIngestionJob.ts`):
+  - Market sync: Every 15 minutes
+  - Activity sync: Every 2 minutes
+  - Tracks new accounts (1-28 days old)
+  - Creates bets and tracked users from API activity
+- **Environment Variables**:
+  - `USE_DEMO_DATA=true` to enable demo data (default: empty storage for beta)
+  - `KALSHI_API_KEY_ID` and `KALSHI_PRIVATE_KEY` for authenticated Kalshi endpoints
+- **Beta Limitations**:
+  - Account age is "first seen" timestamp (not actual account creation date)
+  - Kalshi trades are stored anonymously (public API doesn't expose user identity)
+  - Sync state is in-memory only; will reset on server restart
+  - For production: implement persistent api_sync_state and cursor-based incremental fetching
+
 ### Remaining TODO
 - **Referral Code System**: Affiliate monetization with unique codes
 - **API Access**: Build public API endpoints for Pro users

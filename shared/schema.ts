@@ -312,5 +312,30 @@ export interface FilterOptions {
   isFirstBet?: boolean; // Filter for first bets only
 }
 
+// ============================================
+// API SYNC STATE
+// ============================================
+
+/**
+ * API sync state table - tracks last sync timestamps and cursors for each platform.
+ * Used by background jobs to perform incremental data fetching.
+ */
+export const apiSyncState = pgTable("api_sync_state", {
+  id: varchar("id").primaryKey(),
+  platform: text("platform").notNull().$type<Platform>(),
+  syncType: text("sync_type").notNull(), // "markets", "activity", "trades"
+  lastSyncAt: timestamp("last_sync_at"),
+  lastCursor: text("last_cursor"),
+  lastTimestamp: timestamp("last_timestamp"),
+  status: text("status").default("idle"), // "idle", "syncing", "error"
+  errorMessage: text("error_message"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertApiSyncStateSchema = createInsertSchema(apiSyncState).omit({ id: true });
+export type InsertApiSyncState = z.infer<typeof insertApiSyncStateSchema>;
+export type ApiSyncState = typeof apiSyncState.$inferSelect;
+
 // Re-export auth models
 export * from "./models/auth";

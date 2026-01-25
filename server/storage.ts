@@ -158,7 +158,13 @@ export class MemStorage implements IStorage {
     this.auditLogs = new Map();
     this.marketOutcomes = new Map();
     
-    this.seedData();
+    const useDemoData = process.env.USE_DEMO_DATA === "true";
+    if (useDemoData) {
+      console.log("[storage] Loading demo data for development...");
+      this.seedData();
+    } else {
+      console.log("[storage] Starting with empty storage (beta/production mode)");
+    }
   }
 
   private seedData() {
