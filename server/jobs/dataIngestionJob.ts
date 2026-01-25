@@ -365,7 +365,26 @@ async function syncPolymarketActivity(): Promise<number> {
 async function processKalshiTrade(trade: KalshiFill): Promise<void> {
   const betAmount = trade.count * (trade.yes_price / 100);
   
-  const market = await storage.getMarket(`ks-${trade.ticker}`);
+  // Try to get market from storage, or fetch from API if not found
+  let market = await storage.getMarket(`ks-${trade.ticker}`);
+  
+  if (!market) {
+    // Fetch market on-demand from Kalshi API
+    try {
+      const kalshiMarket = await kalshiClient.getMarket(trade.ticker);
+      if (kalshiMarket) {
+        const newMarket = convertKalshiToMarket(kalshiMarket);
+        await storage.upsertMarket(newMarket);
+        // Re-fetch from storage to get consistent type
+        market = await storage.getMarket(`ks-${trade.ticker}`);
+        console.log(`[data-ingestion] Fetched missing market: ${trade.ticker} -> "${kalshiMarket.title}"`);
+      }
+    } catch (error) {
+      // Market fetch failed, will use ticker as fallback
+      console.log(`[data-ingestion] Could not fetch market ${trade.ticker}`);
+    }
+  }
+  
   const marketTitle = market?.title || trade.ticker;
   
   const bet: InsertBet & { id: string } = {
