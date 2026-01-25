@@ -84,11 +84,22 @@ async function syncPolymarketMarkets(): Promise<number> {
   try {
     const markets = await polymarketClient.getMarkets({
       active: true,
-      limit: 100
+      closed: false,
+      limit: 200
+    });
+    
+    const now = new Date();
+    const activeMarkets = markets.filter(pm => {
+      if (pm.closed) return false;
+      if (pm.endDate) {
+        const endDate = new Date(pm.endDate);
+        if (endDate < now) return false;
+      }
+      return true;
     });
     
     let syncedCount = 0;
-    for (const pm of markets) {
+    for (const pm of activeMarkets.slice(0, 100)) {
       try {
         const market = convertPolymarketToMarket(pm);
         await storage.upsertMarket(market);
@@ -98,7 +109,7 @@ async function syncPolymarketMarkets(): Promise<number> {
       }
     }
     
-    console.log(`[data-ingestion] Synced ${syncedCount} Polymarket markets`);
+    console.log(`[data-ingestion] Synced ${syncedCount} Polymarket markets (filtered from ${markets.length})`);
     return syncedCount;
   } catch (error) {
     console.error("[data-ingestion] Error syncing Polymarket markets:", error);
