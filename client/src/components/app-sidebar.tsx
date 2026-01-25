@@ -20,6 +20,7 @@ import {
   Bell,
   Network,
   Shield,
+  CheckCircle2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ProBadge } from "@/components/pro-badge";
@@ -173,6 +174,18 @@ export function AppSidebar() {
                     <Link href="/admin" data-testid="link-nav-admin">
                       <Shield className="w-4 h-4" />
                       <span>Admin Panel</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location === "/admin/resolve-markets"}
+                    className="gap-3"
+                  >
+                    <Link href="/admin/resolve-markets" data-testid="link-nav-resolve-markets">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Resolve Markets</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

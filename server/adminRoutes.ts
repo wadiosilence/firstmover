@@ -596,6 +596,21 @@ export function registerAdminRoutes(app: Express): void {
   });
 
   /**
+   * GET /api/admin/market-bet-stats
+   * Returns bet statistics for each market (total bets, fresh account bets).
+   * Used by the resolve markets admin page.
+   */
+  app.get("/api/admin/market-bet-stats", isAuthenticated, isAdmin, async (_req, res) => {
+    try {
+      const stats = await storage.getMarketBetStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching market bet stats:", error);
+      res.status(500).json({ error: "Failed to fetch market bet stats" });
+    }
+  });
+
+  /**
    * POST /api/admin/markets/:id/resolve
    * Manually marks a market as resolved with a specific outcome.
    * Admin-only endpoint for testing market resolution.

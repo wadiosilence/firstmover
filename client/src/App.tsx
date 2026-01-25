@@ -17,6 +17,7 @@ import Clusters from "@/pages/clusters";
 import Settings from "@/pages/settings";
 import Upgrade from "@/pages/upgrade";
 import Admin from "@/pages/admin";
+import AdminResolveMarkets from "@/pages/admin-resolve-markets";
 import Landing from "@/pages/landing";
 import Login from "@/pages/login";
 import EarlyAccess from "@/pages/early-access";
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/settings" component={Settings} />
       <Route path="/upgrade" component={Upgrade} />
       <Route path="/admin" component={Admin} />
+      <Route path="/admin/resolve-markets" component={AdminResolveMarkets} />
       <Route component={NotFound} />
     </Switch>
   );

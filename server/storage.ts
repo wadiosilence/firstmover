@@ -130,6 +130,9 @@ export interface IStorage {
   
   // User preferences
   updateUserPreferences(userId: string, preferences: { emailAlertsEnabled?: boolean; weeklyDigestEnabled?: boolean }): Promise<User>;
+  
+  // Market bet stats for admin
+  getMarketBetStats(): Promise<Record<string, { marketId: string; betCount: number; freshAccountBets: number }>>;
 }
 
 export class MemStorage implements IStorage {
@@ -1279,6 +1282,23 @@ export class MemStorage implements IStorage {
     }
     
     return allMarkets;
+  }
+  
+  async getMarketBetStats(): Promise<Record<string, { marketId: string; betCount: number; freshAccountBets: number }>> {
+    const stats: Record<string, { marketId: string; betCount: number; freshAccountBets: number }> = {};
+    
+    const betsArray = Array.from(this.bets.values());
+    for (const bet of betsArray) {
+      if (!stats[bet.marketId]) {
+        stats[bet.marketId] = { marketId: bet.marketId, betCount: 0, freshAccountBets: 0 };
+      }
+      stats[bet.marketId].betCount++;
+      if (bet.accountAgeHours !== null && bet.accountAgeHours <= 48) {
+        stats[bet.marketId].freshAccountBets++;
+      }
+    }
+    
+    return stats;
   }
 }
 
