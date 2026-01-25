@@ -556,4 +556,42 @@ export function registerAdminRoutes(app: Express): void {
       res.status(500).json({ error: "Failed to delete from allowlist" });
     }
   });
+
+  /**
+   * POST /api/admin/test-email
+   * Sends a test email to verify Resend integration is working.
+   * Admin-only endpoint.
+   * 
+   * Request body:
+   * - email: Target email address to send test to
+   */
+  app.post("/api/admin/test-email", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email || typeof email !== "string") {
+        return res.status(400).json({ error: "Email address is required" });
+      }
+      
+      const { sendTestEmail } = await import("./services/email");
+      const result = await sendTestEmail(email);
+      
+      if (!result.success) {
+        return res.status(500).json({ 
+          success: false, 
+          error: result.error,
+          message: "Failed to send test email. Check that your Resend API key is valid and your domain is verified."
+        });
+      }
+      
+      res.json({ 
+        success: true, 
+        resendId: result.resendId,
+        message: `Test email sent successfully to ${email}` 
+      });
+    } catch (error) {
+      console.error("Error sending test email:", error);
+      res.status(500).json({ error: "Failed to send test email" });
+    }
+  });
 }

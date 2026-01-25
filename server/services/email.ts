@@ -250,3 +250,48 @@ export async function sendPerformanceDigest(
     return { success: false, error: errorMessage };
   }
 }
+
+/**
+ * Sends a test email to verify Resend integration is working.
+ * Used by admins to verify email delivery.
+ * 
+ * @param toEmail - The email address to send the test to
+ */
+export async function sendTestEmail(
+  toEmail: string
+): Promise<{ success: boolean; error?: string; resendId?: string }> {
+  const subject = "First Mover - Email Integration Test";
+  
+  try {
+    const html = `
+      <div style="background-color: #0a0a0a; color: #ffffff; padding: 40px; font-family: sans-serif;">
+        <h1 style="color: #10b981;">Email Integration Test</h1>
+        <p>This is a test email from First Mover to verify your Resend integration is working correctly.</p>
+        <p style="color: #6b7280; margin-top: 20px;">
+          Sent from: ${FROM_EMAIL}<br/>
+          Sent at: ${new Date().toISOString()}<br/>
+          Environment: ${process.env.NODE_ENV || 'development'}
+        </p>
+      </div>
+    `;
+
+    const { data, error } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: toEmail,
+      subject,
+      html,
+    });
+
+    if (error) {
+      console.error("[email] Test email failed:", error);
+      return { success: false, error: error.message };
+    }
+
+    console.log(`[email] Test email sent successfully to ${toEmail}, Resend ID: ${data?.id}`);
+    return { success: true, resendId: data?.id };
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : "Unknown error";
+    console.error("[email] Error sending test email:", err);
+    return { success: false, error: errorMessage };
+  }
+}
