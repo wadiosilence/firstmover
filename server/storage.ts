@@ -735,12 +735,18 @@ export class MemStorage implements IStorage {
       bets = bets.filter(b => b.platform === filters.platform);
     }
     
-    if (filters?.accountAgeMin !== undefined) {
-      bets = bets.filter(b => (b.accountAgeDays || 0) >= filters.accountAgeMin);
-    }
-    
-    if (filters?.accountAgeMax !== undefined) {
-      bets = bets.filter(b => (b.accountAgeDays || 0) <= filters.accountAgeMax);
+    // Account age filters only apply to non-anonymous bets (Polymarket)
+    // Anonymous Kalshi bets (userId: ks-anonymous) are always included
+    if (filters?.accountAgeMin !== undefined || filters?.accountAgeMax !== undefined) {
+      bets = bets.filter(b => {
+        // Always include anonymous trades
+        if (b.userId === "ks-anonymous") return true;
+        
+        const days = b.accountAgeDays || 0;
+        if (filters?.accountAgeMin !== undefined && days < filters.accountAgeMin) return false;
+        if (filters?.accountAgeMax !== undefined && days > filters.accountAgeMax) return false;
+        return true;
+      });
     }
     
     if (filters?.minBetSize !== undefined && filters.minBetSize > 0) {
