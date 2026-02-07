@@ -170,7 +170,7 @@ export default function Bets() {
           />
         </div>
         <p className="text-sm text-muted-foreground">
-          Real-time betting activity from new accounts (1-4 weeks old)
+          Real-time betting activity from prediction markets. Kalshi trades are synced automatically. Polymarket trades require API key configuration.
         </p>
       </div>
 

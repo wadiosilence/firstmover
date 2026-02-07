@@ -442,11 +442,11 @@ export default function Clusters() {
                 )}
               </>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center">
+              <div className="flex flex-col items-center justify-center h-full text-center max-w-md mx-auto px-4">
                 <Network className="w-12 h-12 text-muted-foreground/50 mb-4" />
-                <p className="text-muted-foreground">No clusters detected yet</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Linked wallets will appear here as patterns are identified
+                <p className="text-muted-foreground font-medium">No clusters detected yet</p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Wallet clustering requires user-level data to identify linked accounts through shared betting patterns. During beta, trades are anonymous so clustering is not yet available. This feature will activate as user-level API access is added.
                 </p>
               </div>
             )}

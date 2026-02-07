@@ -50,7 +50,7 @@ function convertPolymarketToMarket(pm: PolymarketMarket): InsertMarket & { id: s
     platform: "polymarket" as Platform,
     title: pm.question,
     description: pm.description,
-    category: pm.tags?.[0]?.label || "General",
+    category: pm.tags?.[0]?.label ? normalizePolymarketCategory(pm.tags[0].label) : deriveCategory(pm.question, ""),
     yesPrice: parseFloat(prices[0]) || 0.5,
     noPrice: parseFloat(prices[1]) || 0.5,
     volume: parseFloat(pm.volume) || 0,
@@ -62,13 +62,49 @@ function convertPolymarketToMarket(pm: PolymarketMarket): InsertMarket & { id: s
   };
 }
 
+function deriveCategory(title: string, ticker: string): string {
+  const t = title.toLowerCase();
+  const tk = ticker.toUpperCase();
+  
+  if (tk.startsWith("KXNFL") || tk.startsWith("KXNBA") || tk.startsWith("KXNHL") || 
+      tk.startsWith("KXNCAA") || tk.startsWith("KXPGA") || tk.startsWith("KXMLB") ||
+      tk.startsWith("KXMVE") || tk.startsWith("KXSOC") || tk.startsWith("KXTEN") ||
+      tk.startsWith("KXUFC") || tk.startsWith("KXMMA") || tk.startsWith("KXF1")) return "Sports";
+  if (tk.startsWith("KXGOV") || tk.startsWith("KXPRES") || tk.startsWith("KXSEN") ||
+      tk.startsWith("KXHOUSE") || tk.startsWith("KXELECT")) return "Politics";
+  if (tk.startsWith("KXLOW") || tk.startsWith("KXHIGH") || tk.startsWith("KXTEMP") ||
+      tk.startsWith("KXHURR") || tk.startsWith("KXRAIN") || tk.startsWith("KXSNOW")) return "Economics";
+  if (tk.startsWith("KXINX") || tk.startsWith("KXCPI") || tk.startsWith("KXGDP") ||
+      tk.startsWith("KXFED") || tk.startsWith("KXJOB") || tk.startsWith("KXSP")) return "Economics";
+  
+  if (/\b(nfl|nba|nhl|mlb|nascar|pga|football|basketball|baseball|soccer|tennis|boxing|ufc|golf|super bowl|championship|winner\??|touchdown|rushing|passing|points scored)\b/.test(t)) return "Sports";
+  if (/\b(president|congress|senate|election|vote|governor|democrat|republican|trump|biden|political|government|shutdown)\b/.test(t)) return "Politics";
+  if (/\b(inflation|gdp|fed|interest rate|jobs|unemployment|stock|crypto|bitcoin|economy|s&p|nasdaq|dow)\b/.test(t)) return "Economics";
+  if (/\b(ai|tech|apple|google|openai|spacex|mars|rocket|software|tesla|elon)\b/.test(t)) return "Tech";
+  if (/\b(movie|film|oscar|grammy|emmy|netflix|disney|box office|album|celebrity|award)\b/.test(t)) return "Entertainment";
+  if (/\b(vaccine|virus|health|fda|drug|medical|climate|temperature|weather|earthquake|hurricane)\b/.test(t)) return "Science";
+  
+  return "General";
+}
+
+function normalizePolymarketCategory(tagLabel: string): string {
+  const t = tagLabel.toLowerCase();
+  if (/\b(sports|nfl|nba|nhl|mlb|soccer|tennis|golf|basketball|football|baseball|super bowl|f1|ufc|boxing|pga|ncaa)\b/.test(t)) return "Sports";
+  if (/\b(politics|election|congress|senate|president|democrat|republican|government)\b/.test(t)) return "Politics";
+  if (/\b(crypto|bitcoin|ethereum|defi|finance|economics|stocks|fed|inflation|market)\b/.test(t)) return "Economics";
+  if (/\b(tech|ai|software|hardware|space|science|openai|google|apple|tesla)\b/.test(t)) return "Tech";
+  if (/\b(entertainment|movie|film|music|tv|celebrity|pop culture|gaming)\b/.test(t)) return "Entertainment";
+  if (/\b(science|health|medical|climate|weather|environment|nature)\b/.test(t)) return "Science";
+  return "General";
+}
+
 function convertKalshiToMarket(km: KalshiMarket): InsertMarket & { id: string } {
   return {
     id: `ks-${km.ticker}`,
     platform: "kalshi" as Platform,
     title: km.title,
     description: km.subtitle,
-    category: "General",
+    category: deriveCategory(km.title, km.event_ticker || km.ticker),
     yesPrice: km.yes_bid / 100,
     noPrice: km.no_bid / 100,
     volume: km.volume,

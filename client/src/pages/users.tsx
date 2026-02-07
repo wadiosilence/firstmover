@@ -184,13 +184,17 @@ export default function UsersPage() {
                   />
                 ))
               ) : (
-                <div className="flex flex-col items-center justify-center py-16 text-center">
+                <div className="flex flex-col items-center justify-center py-16 text-center max-w-md mx-auto">
                   <Users className="w-12 h-12 text-muted-foreground/50 mb-4" />
-                  <p className="text-muted-foreground">No users found</p>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <p className="text-muted-foreground font-medium">
                     {activeTab === "followed"
-                      ? "You haven't followed any users yet"
-                      : "Try adjusting your search or filters"}
+                      ? "No followed users yet"
+                      : "No tracked users yet"}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    {activeTab === "followed"
+                      ? "Follow users from the All Users tab to see them here"
+                      : "User tracking requires authenticated API access to identify individual traders. During beta, Kalshi trades are anonymous and Polymarket trades require an API key. User data will populate as API integrations expand."}
                   </p>
                 </div>
               )}

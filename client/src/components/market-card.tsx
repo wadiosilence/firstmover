@@ -7,9 +7,11 @@ import type { Market } from "@shared/schema";
 
 function getPlatformUrl(market: Market): string {
   if (market.platform === "polymarket") {
-    return `https://polymarket.com/event/${market.slug || market.id}`;
+    const slug = market.slug || market.id.replace(/^pm-/, "");
+    return `https://polymarket.com/event/${slug}`;
   }
-  return `https://kalshi.com/markets/${market.id}`;
+  const ticker = market.id.replace(/^ks-/, "");
+  return `https://kalshi.com/markets/${ticker}`;
 }
 
 interface MarketCardProps {
