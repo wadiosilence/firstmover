@@ -291,6 +291,9 @@ export default function Landing() {
           <p className="mb-2">
             <a href="/privacy" className="hover:text-foreground transition-colors" data-testid="link-privacy">Privacy Policy</a>
           </p>
+          <p className="mb-2">
+            <a href="mailto:Founder@firstmover.co" className="hover:text-foreground transition-colors" data-testid="link-contact-landing">Contact us: Founder@firstmover.co</a>
+          </p>
           <p className="text-xs text-muted-foreground/70">
             © 2026 Hyde & Larkin Ventures, LLC
           </p>
