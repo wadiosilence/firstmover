@@ -195,11 +195,18 @@ export function AppSidebar() {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="p-4 space-y-2">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <div className="w-2 h-2 rounded-full bg-chart-2 animate-pulse" />
           <span>Live data streaming</span>
         </div>
+        <a
+          href="mailto:Founder@firstmover.co"
+          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          data-testid="link-contact-us"
+        >
+          Contact us: Founder@firstmover.co
+        </a>
       </SidebarFooter>
     </Sidebar>
   );
