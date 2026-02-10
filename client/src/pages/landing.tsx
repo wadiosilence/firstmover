@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Bell, Users, BarChart3, Zap, Shield, TrendingUp, Check } from "lucide-react";
+import { SiX } from "react-icons/si";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function Landing() {
@@ -79,6 +80,16 @@ export default function Landing() {
             <span style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-2xl font-bold tracking-tight">FirstMover</span>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" asChild>
+              <a
+                href="https://x.com/getfirstmover"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="link-x-header"
+              >
+                <SiX className="w-4 h-4" />
+              </a>
+            </Button>
             <ThemeToggle />
             <Button asChild data-testid="button-login-nav">
               <a href="/early-access">Join Waitlist</a>
@@ -293,6 +304,18 @@ export default function Landing() {
           </p>
           <p className="mb-2">
             <a href="mailto:Founder@firstmover.co" className="hover:text-foreground transition-colors" data-testid="link-contact-landing">Contact us: Founder@firstmover.co</a>
+          </p>
+          <p className="mb-2">
+            <a
+              href="https://x.com/getfirstmover"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5"
+              data-testid="link-x-footer"
+            >
+              <SiX className="w-3 h-3" />
+              @getfirstmover
+            </a>
           </p>
           <p className="text-xs text-muted-foreground/70">
             © 2026 Hyde & Larkin Ventures, LLC
