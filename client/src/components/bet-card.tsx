@@ -9,7 +9,7 @@ import type { Bet } from "@shared/schema";
 function getPlatformUrl(platform: string, marketId: string, marketSlug?: string | null): string {
   if (platform === "polymarket") {
     const slug = marketSlug || marketId.replace(/^pm-/, "");
-    return `https://polymarket.com/event/${slug}`;
+    return `https://polymarket.com/event/${slug}?via=wade-burrell-yvat`;
   }
   const ticker = marketId.replace(/^ks-/, "");
   return `https://kalshi.com/markets/${ticker}`;

@@ -8,7 +8,7 @@ import type { Market } from "@shared/schema";
 function getPlatformUrl(market: Market): string {
   if (market.platform === "polymarket") {
     const slug = market.slug || market.id.replace(/^pm-/, "");
-    return `https://polymarket.com/event/${slug}`;
+    return `https://polymarket.com/event/${slug}?via=wade-burrell-yvat`;
   }
   const ticker = market.id.replace(/^ks-/, "");
   return `https://kalshi.com/markets/${ticker}`;
