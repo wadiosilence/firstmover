@@ -23,6 +23,16 @@ import { createServer } from "http";
 import { getStripeSync, isStripeConfigured } from "./stripeClient";
 import { WebhookHandlers } from "./webhookHandlers";
 import { startDataIngestionJob } from "./jobs/dataIngestionJob";
+import { startMarketEdgeJob } from "./jobs/marketEdgeJob";
+
+/**
+ * Parts bin: features that are parked (kept in the code, switched off).
+ * Set the env var to "1" to bring one back.
+ * - ENABLE_LEGACY_INGESTION: Polymarket sync + 2-minute Kalshi trade sync (new-account tracker)
+ * - ENABLE_STRIPE: Stripe schema sync, webhooks and Pro checkout
+ */
+const ENABLE_LEGACY_INGESTION = process.env.ENABLE_LEGACY_INGESTION === "1";
+const ENABLE_STRIPE = process.env.ENABLE_STRIPE === "1";
 
 const app = express();
 const httpServer = createServer(app);
@@ -66,6 +76,8 @@ app.use(
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
+  // In development, Vite serves hundreds of module files per page load.
+  skip: (req) => process.env.NODE_ENV !== "production" && !req.path.startsWith("/api"),
   message: { error: "Too many requests, please try again later" },
   standardHeaders: true,
   legacyHeaders: false,
@@ -109,6 +121,10 @@ app.use("/api", apiLimiter);
  * the stripe schema tables exist for querying.
  */
 async function initStripe() {
+  if (!ENABLE_STRIPE) {
+    log("Stripe is parked (set ENABLE_STRIPE=1 to turn it back on)", "stripe");
+    return;
+  }
   const databaseUrl = process.env.DATABASE_URL;
 
   if (!databaseUrl) {
@@ -253,7 +269,8 @@ app.use((req, res, next) => {
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
       if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
+        const body = JSON.stringify(capturedJsonResponse);
+        logLine += ` :: ${body.length > 300 ? `${body.slice(0, 300)}…` : body}`;
       }
 
       log(logLine);
@@ -309,9 +326,16 @@ app.use((req, res, next) => {
     () => {
       log(`serving on port ${port}`);
       
-      // Start data ingestion jobs to fetch from Polymarket and Kalshi
-      log("Starting data ingestion jobs...", "ingestion");
-      startDataIngestionJob();
+      // Market Edge: refresh Kalshi markets every 30 minutes
+      startMarketEdgeJob();
+
+      // Parked: new-account tracker ingestion (Polymarket + Kalshi trades)
+      if (ENABLE_LEGACY_INGESTION) {
+        log("Starting data ingestion jobs...", "ingestion");
+        startDataIngestionJob();
+      } else {
+        log("Legacy ingestion is parked (set ENABLE_LEGACY_INGESTION=1 to turn it back on)", "ingestion");
+      }
     },
   );
 })();

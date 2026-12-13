@@ -11,6 +11,10 @@ interface HttpClientOptions {
   maxRetries?: number;
   baseDelayMs?: number;
   maxDelayMs?: number;
+  /** Max requests per rolling minute (client-side throttle). Defaults to 50. */
+  rateLimitMax?: number;
+  /** Minimum gap between request starts, to avoid bursts. Defaults to 0. */
+  minIntervalMs?: number;
 }
 
 interface RequestOptions {
@@ -48,7 +52,9 @@ export class HttpClient {
   
   private requestTimestamps: number[] = [];
   private readonly rateLimitWindow = 60000;
-  private readonly rateLimitMax = 50;
+  private readonly rateLimitMax: number;
+  private readonly minIntervalMs: number;
+  private nextSlotAt = 0;
 
   constructor(options: HttpClientOptions) {
     this.baseUrl = options.baseUrl;
@@ -57,6 +63,8 @@ export class HttpClient {
     this.maxRetries = options.maxRetries || 3;
     this.baseDelayMs = options.baseDelayMs || 1000;
     this.maxDelayMs = options.maxDelayMs || 30000;
+    this.rateLimitMax = options.rateLimitMax || 50;
+    this.minIntervalMs = options.minIntervalMs || 0;
   }
 
   private async sleep(ms: number): Promise<void> {
@@ -77,6 +85,11 @@ export class HttpClient {
   }
 
   private async checkRateLimit(): Promise<void> {
+    if (this.minIntervalMs > 0) {
+      const slot = Math.max(Date.now(), this.nextSlotAt);
+      this.nextSlotAt = slot + this.minIntervalMs;
+      if (slot > Date.now()) await this.sleep(slot - Date.now());
+    }
     const now = Date.now();
     this.requestTimestamps = this.requestTimestamps.filter(
       ts => now - ts < this.rateLimitWindow
