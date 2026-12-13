@@ -8,6 +8,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { useAuth } from "@/hooks/use-auth";
+import MarketEdge from "@/pages/market-edge";
 import Dashboard from "@/pages/dashboard";
 import Bets from "@/pages/bets";
 import Markets from "@/pages/markets";
@@ -18,9 +19,7 @@ import Settings from "@/pages/settings";
 import Upgrade from "@/pages/upgrade";
 import Admin from "@/pages/admin";
 import AdminResolveMarkets from "@/pages/admin-resolve-markets";
-import Landing from "@/pages/landing";
 import Login from "@/pages/login";
-import EarlyAccess from "@/pages/early-access";
 import Privacy from "@/pages/privacy";
 import NotFound from "@/pages/not-found";
 import { Loader2 } from "lucide-react";
@@ -28,7 +27,11 @@ import { Loader2 } from "lucide-react";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      <Route path="/" component={MarketEdge} />
+      <Route path="/market-edge" component={MarketEdge} />
+      {/* Parked (parts bin): new-account tracker pages, hidden from the nav.
+          They need ENABLE_LEGACY_INGESTION=1 on the server to show live data. */}
+      <Route path="/dashboard" component={Dashboard} />
       <Route path="/bets" component={Bets} />
       <Route path="/markets" component={Markets} />
       <Route path="/users" component={UsersPage} />
@@ -86,19 +89,20 @@ function AppContent() {
     );
   }
 
-  // Public pages accessible without authentication
-  // Authenticated users get redirected to dashboard from / and /login
+  // Public pages accessible without authentication.
+  // Parked: the marketing landing page and early-access form. Signed-out
+  // visitors now go straight to the login page.
   return (
     <Switch>
       <Route path="/privacy" component={Privacy} />
       <Route path="/early-access">
-        {isAuthenticated ? <Redirect to="/" /> : <EarlyAccess />}
+        <Redirect to={isAuthenticated ? "/" : "/login"} />
       </Route>
       <Route path="/login">
         {isAuthenticated ? <Redirect to="/" /> : <Login />}
       </Route>
       <Route>
-        {isAuthenticated ? <AuthenticatedApp /> : <Landing />}
+        {isAuthenticated ? <AuthenticatedApp /> : <Login />}
       </Route>
     </Switch>
   );

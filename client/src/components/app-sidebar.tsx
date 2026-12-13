@@ -21,52 +21,44 @@ import {
   Network,
   Shield,
   CheckCircle2,
+  Target,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ProBadge } from "@/components/pro-badge";
 import { useSubscription } from "@/hooks/use-subscription";
 import { useAdmin } from "@/hooks/use-admin";
 
-const mainNavItems = [
+type NavItem = {
+  title: string;
+  url: string;
+  icon: typeof Target;
+  isPro?: boolean;
+  badge?: string;
+};
+
+const mainNavItems: NavItem[] = [
   {
-    title: "Dashboard",
+    title: "Market Edge",
     url: "/",
-    icon: LayoutDashboard,
-    isPro: false,
-  },
-  {
-    title: "Bet Feed",
-    url: "/bets",
-    icon: Activity,
-    isPro: false,
-    badge: "Live",
-  },
-  {
-    title: "Markets",
-    url: "/markets",
-    icon: TrendingUp,
-    isPro: false,
-  },
-  {
-    title: "New Users",
-    url: "/users",
-    icon: Users,
-    isPro: false,
-  },
-  {
-    title: "Clusters",
-    url: "/clusters",
-    icon: Network,
-    isPro: true,
+    icon: Target,
   },
 ];
 
+/**
+ * Parts bin: the new-account tracker pages are hidden from the nav but still
+ * routable (Dashboard at /dashboard, /bets, /markets, /users, /clusters,
+ * /alerts). Move items back into mainNavItems to bring them back.
+ */
+export const parkedNavItems: NavItem[] = [
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Bet Feed", url: "/bets", icon: Activity, badge: "Live" },
+  { title: "Markets", url: "/markets", icon: TrendingUp },
+  { title: "New Users", url: "/users", icon: Users },
+  { title: "Clusters", url: "/clusters", icon: Network, isPro: true },
+  { title: "Alerts", url: "/alerts", icon: Bell },
+];
+
 const secondaryNavItems = [
-  {
-    title: "Alerts",
-    url: "/alerts",
-    icon: Bell,
-  },
   {
     title: "Settings",
     url: "/settings",
@@ -90,7 +82,7 @@ export function AppSidebar() {
           />
           <div className="flex flex-col">
             <span style={{ fontFamily: '"Zalando Sans Expanded", sans-serif' }} className="text-xl font-bold tracking-tight">FirstMover</span>
-            <span className="text-xs text-muted-foreground">Prediction Tracker</span>
+            <span className="text-xs text-muted-foreground">Kalshi Market Edge</span>
           </div>
         </Link>
       </SidebarHeader>
@@ -103,7 +95,7 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {mainNavItems.map((item) => {
-                const isActive = location === item.url;
+                const isActive = location === item.url || (item.url === "/" && location === "/market-edge");
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
@@ -198,7 +190,7 @@ export function AppSidebar() {
       <SidebarFooter className="p-4 space-y-2">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <div className="w-2 h-2 rounded-full bg-chart-2 animate-pulse" />
-          <span>Live data streaming</span>
+          <span>Refreshes every 30 minutes</span>
         </div>
         <a
           href="mailto:Founder@firstmover.co"

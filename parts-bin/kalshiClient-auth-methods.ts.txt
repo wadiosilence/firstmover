@@ -1,0 +1,121 @@
+// Parked from server/services/kalshiClient.ts (Dec 2026).
+// FirstMover is read-only on Kalshi: no login, portfolio, order or account calls.
+// These methods signed requests with KALSHI_API_KEY_ID / KALSHI_PRIVATE_KEY.
+// Kept here (not compiled) in case they're ever needed again.
+
+  private apiKeyId: string | null = null;
+  private privateKey: string | null = null;
+  private accessToken: string | null = null;
+  private tokenExpiresAt: number = 0;
+
+
+    this.loadCredentials();
+  private loadCredentials(): void {
+    this.apiKeyId = process.env.KALSHI_API_KEY_ID || null;
+    this.privateKey = process.env.KALSHI_PRIVATE_KEY || null;
+    
+    if (this.apiKeyId && this.privateKey) {
+      console.log("[kalshi] API credentials loaded");
+    } else {
+      console.log("[kalshi] No API credentials found - using public endpoints only");
+    }
+  }
+
+  private async refreshToken(): Promise<void> {
+    if (!this.apiKeyId || !this.privateKey) {
+      throw new Error("Kalshi API credentials not configured");
+    }
+
+    try {
+      const timestamp = Math.floor(Date.now() / 1000);
+      const message = `${timestamp}POST/trade-api/v2/login`;
+      
+      const sign = crypto.createSign("RSA-SHA256");
+      sign.update(message);
+      const signature = sign.sign(this.privateKey, "base64");
+
+      const response = await this.client.post<{
+        token: string;
+        member_id: string;
+      }>("/login", {
+        key_id: this.apiKeyId
+      }, {
+        headers: {
+          "KALSHI-ACCESS-KEY": this.apiKeyId,
+          "KALSHI-ACCESS-SIGNATURE": signature,
+          "KALSHI-ACCESS-TIMESTAMP": String(timestamp)
+        }
+      });
+
+      this.accessToken = response.token;
+      this.tokenExpiresAt = Date.now() + 25 * 60 * 1000;
+      
+      console.log("[kalshi] Access token refreshed");
+    } catch (error) {
+      console.error("[kalshi] Failed to refresh token:", error);
+      throw error;
+    }
+  }
+
+  private async ensureAuthenticated(): Promise<void> {
+    if (!this.apiKeyId || !this.privateKey) {
+      throw new Error("Kalshi API credentials not configured");
+    }
+
+    if (!this.accessToken || Date.now() >= this.tokenExpiresAt) {
+      await this.refreshToken();
+    }
+  }
+
+  private getAuthHeaders(): Record<string, string> {
+    if (!this.accessToken) {
+      return {};
+    }
+    return {
+      Authorization: `Bearer ${this.accessToken}`
+    };
+  }
+
+
+  async getFills(params?: {
+    ticker?: string;
+    limit?: number;
+    cursor?: string;
+    min_ts?: number;
+    max_ts?: number;
+  }): Promise<{ fills: KalshiFill[]; cursor?: string }> {
+    await this.ensureAuthenticated();
+    
+    const queryParams = new URLSearchParams();
+    if (params?.ticker) queryParams.set("ticker", params.ticker);
+    if (params?.limit) queryParams.set("limit", String(params.limit));
+    if (params?.cursor) queryParams.set("cursor", params.cursor);
+    if (params?.min_ts) queryParams.set("min_ts", String(params.min_ts));
+    if (params?.max_ts) queryParams.set("max_ts", String(params.max_ts));
+    
+    const query = queryParams.toString();
+    const path = `/portfolio/fills${query ? `?${query}` : ""}`;
+    
+    return this.client.get<{ fills: KalshiFill[]; cursor?: string }>(path, {
+      headers: this.getAuthHeaders()
+    });
+  }
+
+  async getPositions(): Promise<{ market_positions: KalshiPosition[] }> {
+    await this.ensureAuthenticated();
+    
+    return this.client.get<{ market_positions: KalshiPosition[] }>(
+      "/portfolio/positions",
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  async getBalance(): Promise<{ balance: number; portfolio_value: number }> {
+    await this.ensureAuthenticated();
+    
+    return this.client.get<{ balance: number; portfolio_value: number }>(
+      "/portfolio/balance",
+      { headers: this.getAuthHeaders() }
+    );
+  }
+

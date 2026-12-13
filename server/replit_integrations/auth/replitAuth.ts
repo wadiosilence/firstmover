@@ -170,6 +170,11 @@ async function upsertUser(claims: any) {
  * @param app - Express application instance
  */
 export async function setupAuth(app: Express) {
+  if (isDevAuthBypass()) {
+    await setupDevAuthBypass(app);
+    return;
+  }
+
   // Enable proxy trust for secure cookies behind reverse proxy
   app.set("trust proxy", 1);
   app.use(getSession());
@@ -328,3 +333,38 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+// ---------------------------------------------------------------------------
+// Local-only login bypass
+// ---------------------------------------------------------------------------
+
+/**
+ * DEV_AUTH_BYPASS=1 signs every request in as a local dev user, so the app can
+ * run (and be screenshotted) outside Replit. Ignored when NODE_ENV=production.
+ */
+export function isDevAuthBypass(): boolean {
+  return process.env.DEV_AUTH_BYPASS === "1" && process.env.NODE_ENV !== "production";
+}
+
+const DEV_USER_ID = "dev-local-user";
+
+async function setupDevAuthBypass(app: Express) {
+  console.warn("[auth] DEV_AUTH_BYPASS is on: every request is signed in as a local dev user");
+  await authStorage.upsertUser({
+    id: DEV_USER_ID,
+    email: "dev@localhost",
+    firstName: "Local",
+    lastName: "Dev",
+    profileImageUrl: null,
+  });
+  app.use((req: any, _res, next) => {
+    req.user = {
+      claims: { sub: DEV_USER_ID, email: "dev@localhost" },
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+    };
+    req.isAuthenticated = () => true;
+    next();
+  });
+  app.get("/api/login", (_req, res) => res.redirect("/"));
+  app.get("/api/logout", (_req, res) => res.redirect("/"));
+}

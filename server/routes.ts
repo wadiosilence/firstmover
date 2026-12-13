@@ -22,6 +22,7 @@ import type { FilterOptions, Platform, AlertConditionType, AlertComparator } fro
 import { FEATURE_ACCESS, type SubscriptionTier } from "@shared/models/auth";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { registerAdminRoutes } from "./adminRoutes";
+import { registerMarketEdgeRoutes } from "./marketEdge/routes";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 
@@ -50,6 +51,9 @@ export async function registerRoutes(
   
   // registerAdminRoutes: Adds admin panel endpoints under /api/admin/*
   registerAdminRoutes(app);
+
+  // Market Edge: Kalshi scanner (read-only)
+  registerMarketEdgeRoutes(app, isAuthenticated);
   
   /**
    * GET /api/stats
