@@ -113,6 +113,17 @@ export class KalshiPublicClient {
     return res.market;
   }
 
+  /** Markets by ticker (public data, up to 100 tickers per request). */
+  async getMarketsByTickers(tickers: string[]): Promise<KalshiMarketV2[]> {
+    const out: KalshiMarketV2[] = [];
+    for (let i = 0; i < tickers.length; i += 100) {
+      const q = new URLSearchParams({ tickers: tickers.slice(i, i + 100).join(","), limit: "1000" });
+      const res = await this.http.get<{ markets: KalshiMarketV2[] | null }>(`/markets?${q}`);
+      out.push(...(res.markets ?? []));
+    }
+    return out;
+  }
+
   /**
    * Settled markets in a series. Kalshi splits these between the live API
    * (recent) and /historical (older than the historical cutoff), so read both.

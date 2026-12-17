@@ -236,3 +236,9 @@ The codebase follows comprehensive JSDoc documentation standards:
 - Inter (primary UI font)
 - JetBrains Mono (monospace for numbers/metrics)
 - DM Sans, Fira Code, Geist Mono (additional font options)
+## My Trades (read-only Kalshi account sync)
+
+- Page: `/my-trades`. Sync: `server/services/kalshiSync.ts` (`syncMyTrades()`), runs at 8am, noon, 6pm and 11pm ET (`server/myTrades/schedule.ts`) and from the "Sync now" button. Shell: `npm run trades:sync` (add `-- fills` for fills only, `-- --full` to re-pull everything).
+- Only GET calls to `/portfolio/fills`, `/portfolio/positions`, `/portfolio/settlements`, `/portfolio/balance` (`server/services/kalshiPortfolioClient.ts`). No order/cancel/amend/transfer code.
+- Secrets: `KALSHI_API_KEY_ID`, `KALSHI_PRIVATE_KEY` (PEM). Optional sheet export: `SHEETS_EXPORT=on`, `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON` (appends to the "Fills" tab only).
+- After pulling, run `npm run db:push` once to create the `kalshi_*` tables.

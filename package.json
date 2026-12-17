@@ -10,7 +10,8 @@
     "check": "tsc",
     "db:push": "drizzle-kit push",
     "test": "vitest run",
-    "edge:scan": "tsx scripts/market-edge-scan.ts"
+    "edge:scan": "tsx scripts/market-edge-scan.ts",
+    "trades:sync": "tsx scripts/my-trades-sync.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

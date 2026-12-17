@@ -24,6 +24,7 @@ import { getStripeSync, isStripeConfigured } from "./stripeClient";
 import { WebhookHandlers } from "./webhookHandlers";
 import { startDataIngestionJob } from "./jobs/dataIngestionJob";
 import { startMarketEdgeJob } from "./jobs/marketEdgeJob";
+import { startMyTradesSchedule } from "./myTrades/schedule";
 
 /**
  * Parts bin: features that are parked (kept in the code, switched off).
@@ -268,7 +269,8 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
+      // Never log My Trades responses: they hold Wade's account data.
+      if (capturedJsonResponse && !path.startsWith("/api/my-trades")) {
         const body = JSON.stringify(capturedJsonResponse);
         logLine += ` :: ${body.length > 300 ? `${body.slice(0, 300)}…` : body}`;
       }
@@ -328,6 +330,9 @@ app.use((req, res, next) => {
       
       // Market Edge: refresh Kalshi markets every 30 minutes
       startMarketEdgeJob();
+
+      // My Trades: read-only sync of Wade's Kalshi fills/settlements/positions, 4x a day ET
+      startMyTradesSchedule();
 
       // Parked: new-account tracker ingestion (Polymarket + Kalshi trades)
       if (ENABLE_LEGACY_INGESTION) {
