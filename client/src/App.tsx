@@ -10,6 +10,7 @@ import { UserMenu } from "@/components/user-menu";
 import { useAuth } from "@/hooks/use-auth";
 import MarketEdge from "@/pages/market-edge";
 import MyTrades from "@/pages/my-trades";
+import PickScorecard from "@/pages/pick-scorecard";
 import Dashboard from "@/pages/dashboard";
 import Bets from "@/pages/bets";
 import Markets from "@/pages/markets";
@@ -31,6 +32,7 @@ function Router() {
       <Route path="/" component={MarketEdge} />
       <Route path="/market-edge" component={MarketEdge} />
       <Route path="/my-trades" component={MyTrades} />
+      <Route path="/scorecard" component={PickScorecard} />
       {/* Parked (parts bin): new-account tracker pages, hidden from the nav.
           They need ENABLE_LEGACY_INGESTION=1 on the server to show live data. */}
       <Route path="/dashboard" component={Dashboard} />

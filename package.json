@@ -12,7 +12,8 @@
     "test": "npx -y vitest@3.2.7 run",
     "edge:scan": "tsx scripts/market-edge-scan.ts",
     "trades:sync": "tsx scripts/my-trades-sync.ts",
-    "db:push:kalshi": "drizzle-kit push --config=drizzle.mytrades.config.ts"
+    "db:push:kalshi": "drizzle-kit push --config=drizzle.mytrades.config.ts",
+    "picks:sync": "tsx scripts/picks-sync.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

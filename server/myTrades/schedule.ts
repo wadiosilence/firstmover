@@ -1,12 +1,14 @@
 /**
  * @file server/myTrades/schedule.ts
- * @description Runs syncMyTrades() at 8am, noon, 6pm and 11pm US Eastern.
+ * @description Runs syncMyTrades() and then the Pick Scorecard sync at 8am,
+ * noon, 6pm and 11pm US Eastern.
  * Checks the Eastern wall clock every 30 seconds (so DST is handled), and
  * runs once per slot. If the server was asleep at a slot time, that slot is
  * skipped; the next one still runs.
  */
 
 import { syncMyTrades } from "../services/kalshiSync";
+import { syncPicks } from "../picks/service";
 
 export const SYNC_HOURS_ET = [8, 12, 18, 23];
 const TZ = "America/New_York";
@@ -53,7 +55,11 @@ export function startMyTradesSchedule(): void {
     const key = slotKey(new Date());
     if (!key || key === lastSlot) return;
     lastSlot = key;
-    syncMyTrades({ trigger: "schedule" }).catch((err) => console.error("[my-trades] scheduled sync failed:", (err as Error).message));
+    // Trades first, so the Pick Scorecard can match picks to fresh fills.
+    syncMyTrades({ trigger: "schedule" })
+      .catch((err) => console.error("[my-trades] scheduled sync failed:", (err as Error).message))
+      .then(() => syncPicks())
+      .catch((err) => console.error("[picks] scheduled sync failed:", (err as Error).message));
   }, 30_000);
 }
 

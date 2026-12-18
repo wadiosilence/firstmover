@@ -11,7 +11,7 @@ if (!process.env.DATABASE_URL) {
 
 export default defineConfig({
   out: "./migrations",
-  schema: ["./shared/models/kalshiTrades.ts", "./shared/models/marketEdge.ts"],
+  schema: ["./shared/models/kalshiTrades.ts", "./shared/models/kalshiPicks.ts", "./shared/models/marketEdge.ts"],
   dialect: "postgresql",
   dbCredentials: { url: process.env.DATABASE_URL },
   tablesFilter: ["kalshi_*", "market_edge_*"],

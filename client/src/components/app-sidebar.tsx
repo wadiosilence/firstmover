@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   Target,
   Wallet,
+  ClipboardCheck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ProBadge } from "@/components/pro-badge";
@@ -47,6 +48,11 @@ const mainNavItems: NavItem[] = [
     title: "My Trades",
     url: "/my-trades",
     icon: Wallet,
+  },
+  {
+    title: "Pick Scorecard",
+    url: "/scorecard",
+    icon: ClipboardCheck,
   },
 ];
 

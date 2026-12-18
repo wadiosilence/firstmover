@@ -124,6 +124,16 @@ export class KalshiPublicClient {
     return out;
   }
 
+  /** A market older than Kalshi's live-data cutoff (public /historical data). Null if not found. */
+  async getHistoricalMarket(ticker: string): Promise<KalshiMarketV2 | null> {
+    try {
+      const res = await this.http.get<{ market?: KalshiMarketV2 }>(`/historical/markets/${encodeURIComponent(ticker)}`);
+      return res.market ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Settled markets in a series. Kalshi splits these between the live API
    * (recent) and /historical (older than the historical cutoff), so read both.

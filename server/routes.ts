@@ -24,6 +24,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { registerAdminRoutes } from "./adminRoutes";
 import { registerMarketEdgeRoutes } from "./marketEdge/routes";
 import { registerMyTradesRoutes } from "./myTrades/routes";
+import { registerPicksRoutes } from "./picks/routes";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 
@@ -56,6 +57,7 @@ export async function registerRoutes(
   // Market Edge: Kalshi scanner (read-only)
   registerMarketEdgeRoutes(app, isAuthenticated);
   registerMyTradesRoutes(app, isAuthenticated);
+  registerPicksRoutes(app, isAuthenticated);
   
   /**
    * GET /api/stats
