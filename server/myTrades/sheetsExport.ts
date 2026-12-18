@@ -30,7 +30,7 @@ function b64url(input: Buffer | string): string {
   return Buffer.from(input).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-async function getAccessToken(sa: ServiceAccount): Promise<string> {
+export async function getAccessToken(sa: ServiceAccount): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const aud = sa.token_uri ?? "https://oauth2.googleapis.com/token";
   const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -49,7 +49,7 @@ async function getAccessToken(sa: ServiceAccount): Promise<string> {
   return body.access_token;
 }
 
-function loadServiceAccount(): ServiceAccount {
+export function loadServiceAccount(): ServiceAccount {
   const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON is not set");
   let sa: ServiceAccount;

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("../../services/kalshiSync", () => ({ syncMyTrades: vi.fn() }));
+vi.mock("../../picks/service", () => ({ syncPicks: vi.fn() }));
 import { nextSlotAt, slotKey } from "../schedule";
 
 describe("ET schedule", () => {
