@@ -1,7 +1,8 @@
-import { defineConfig } from "vitest/config";
+// Plain object (no `vitest/config` import): vitest runs via `npx` because
+// Replit's package firewall blocks one of its dependencies (tinypool).
 import path from "path";
 
-export default defineConfig({
+export default {
   resolve: {
     alias: {
       "@shared": path.resolve(__dirname, "shared"),
@@ -12,4 +13,4 @@ export default defineConfig({
     include: ["server/**/*.test.ts", "shared/**/*.test.ts"],
     environment: "node",
   },
-});
+};

@@ -9,9 +9,10 @@
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
     "db:push": "drizzle-kit push",
-    "test": "vitest run",
+    "test": "npx -y vitest@3.2.7 run",
     "edge:scan": "tsx scripts/market-edge-scan.ts",
-    "trades:sync": "tsx scripts/my-trades-sync.ts"
+    "trades:sync": "tsx scripts/my-trades-sync.ts",
+    "db:push:kalshi": "drizzle-kit push --config=drizzle.mytrades.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -111,8 +112,7 @@
     "tailwindcss": "^3.4.17",
     "tsx": "^4.20.5",
     "typescript": "5.6.3",
-    "vite": "^7.3.0",
-    "vitest": "^3.2.7"
+    "vite": "^7.3.0"
   },
   "overrides": {
     "drizzle-kit": {
