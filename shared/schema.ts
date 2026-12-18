@@ -340,3 +340,4 @@ export type ApiSyncState = typeof apiSyncState.$inferSelect;
 // Re-export auth models
 export * from "./models/auth";
 export * from "./models/marketEdge";
+export * from "./models/kalshiTrades";

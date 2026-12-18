@@ -22,6 +22,7 @@ import {
   Shield,
   CheckCircle2,
   Target,
+  Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ProBadge } from "@/components/pro-badge";
@@ -41,6 +42,11 @@ const mainNavItems: NavItem[] = [
     title: "Market Edge",
     url: "/",
     icon: Target,
+  },
+  {
+    title: "My Trades",
+    url: "/my-trades",
+    icon: Wallet,
   },
 ];
 
