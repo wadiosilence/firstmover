@@ -98,17 +98,23 @@ export async function exportNewRowsToSheet(): Promise<{ fills: number; settlemen
   const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values`;
   const auth = { Authorization: `Bearer ${token}` };
 
-  // Add the header if the Fills tab is empty.
-  const head = await fetch(`${base}/${encodeURIComponent(`${TAB}!A1:K1`)}`, { headers: auth });
-  if (!head.ok) throw new Error(`Couldn't read the "${TAB}" tab (HTTP ${head.status}). Does the sheet have a tab named ${TAB}, shared with the service account?`);
-  const headBody = (await head.json()) as { values?: unknown[][] };
-  if (!headBody.values?.length) rows.unshift(SHEET_HEADER);
+  // Read what's already on the tab (Type + ID columns) so rows are never
+  // appended twice, even when two databases (Replit dev and published) both
+  // export to the same sheet.
+  const existingRes = await fetch(`${base}/${encodeURIComponent(`${TAB}!A:B`)}`, { headers: auth });
+  if (!existingRes.ok) throw new Error(`Couldn't read the "${TAB}" tab (HTTP ${existingRes.status}). Does the sheet have a tab named ${TAB}, shared with the service account?`);
+  const existing = ((await existingRes.json()) as { values?: string[][] }).values ?? [];
+  const seen = new Set(existing.map((r) => `${r[0] ?? ""}|${r[1] ?? ""}`));
+  const fresh = rows.filter((r) => !seen.has(`${r[0]}|${r[1]}`));
+  if (existing.length === 0) fresh.unshift(SHEET_HEADER);
+  rows.length = 0;
+  rows.push(...fresh);
 
-  const append = await fetch(
+  const append = rows.length === 0 ? null : await fetch(
     `${base}/${encodeURIComponent(`${TAB}!A1`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify({ values: rows }) },
   );
-  if (!append.ok) throw new Error(`Appending to the "${TAB}" tab failed (HTTP ${append.status})`);
+  if (append && !append.ok) throw new Error(`Appending to the "${TAB}" tab failed (HTTP ${append.status})`);
 
   const now = new Date();
   if (newFills.length)
@@ -116,5 +122,8 @@ export async function exportNewRowsToSheet(): Promise<{ fills: number; settlemen
       await db.update(kalshiFills).set({ exportedToSheetAt: now }).where(inArray(kalshiFills.fillId, newFills.slice(i, i + 500).map((f) => f.fillId)));
   if (newSettlements.length)
     await db.update(kalshiSettlements).set({ exportedToSheetAt: now }).where(inArray(kalshiSettlements.ticker, newSettlements.map((s) => s.ticker)));
-  return { fills: newFills.length, settlements: newSettlements.length };
+  return {
+    fills: rows.filter((r) => r[0] === "fill").length,
+    settlements: rows.filter((r) => r[0] === "settlement").length,
+  };
 }
